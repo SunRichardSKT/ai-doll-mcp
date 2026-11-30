@@ -1,5 +1,99 @@
-/* Device settings: explicit, local firmware selection; no remote downloads. */
+/* Device settings: check the public release and install explicitly selected local files. */
 (() => {
+  const releaseAPI = 'https://api.github.com/repos/SunRichardSKT/ai-doll-mcp/releases/latest';
+  const releasesURL = 'https://github.com/SunRichardSKT/ai-doll-mcp/releases';
+  const checkButton = document.getElementById('checkFirmwareVersion');
+  const versionLabel = document.getElementById('firmwareVersion');
+  const versionResult = document.getElementById('firmwareVersionResult');
+  const releaseLink = document.getElementById('firmwareRelease');
+  const updateNotice = document.getElementById('firmwareUpdateNotice');
+  let firmware = '';
+  let canCheck = false;
+  let checking = false;
+  let autoChecked = false;
+  let latest = null;
+
+  function showRelease() {
+    const {tag, parts, assetName} = latest;
+    releaseLink.href = `${releasesURL}/tag/${tag}`;
+    releaseLink.textContent = '查看 GitHub 发布页';
+    const installed = /^doll-lab-(\d+)\.(\d+)\.(\d+)$/.exec(firmware);
+    if (!installed || !assetName) {
+      versionResult.textContent = assetName ? `GitHub 最新发布 ${tag}，请手动核对当前版本。` :
+        `GitHub 最新发布 ${tag} 暂无一代固件附件。`;
+      releaseLink.hidden = false;
+      updateNotice.hidden = true;
+      return;
+    }
+    const [major, minor, patch] = installed.slice(1).map(Number);
+    const order = parts[0] - major || parts[1] - minor || parts[2] - patch;
+    updateNotice.hidden = releaseLink.hidden = order <= 0;
+    if (order > 0) {
+      releaseLink.href = `${releasesURL}/download/${tag}/${assetName}`;
+      releaseLink.textContent = '下载新版固件包';
+      updateNotice.textContent = `发现新版固件 ${tag} · 查看更新`;
+      versionResult.textContent = `发现新版 ${tag}。下载并解压固件包，再选择下方两份文件。`;
+    } else {
+      versionResult.textContent = order === 0 ? `当前已是最新版本 ${tag}。` :
+        `当前版本高于 GitHub 最新发布 ${tag}。`;
+    }
+  }
+
+  async function checkRelease() {
+    if (!canCheck || checking) return;
+    checking = checkButton.disabled = true;
+    latest = null;
+    releaseLink.hidden = updateNotice.hidden = true;
+    versionResult.textContent = '正在检查 GitHub 最新版本…';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(releaseAPI, {
+        credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal
+      });
+      if (!response.ok) throw Error(`GitHub HTTP ${response.status}`);
+      const release = await response.json();
+      const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(release?.tag_name);
+      if (!match || release.draft || release.prerelease || !Array.isArray(release.assets)) {
+        throw Error('Unknown release format');
+      }
+      const tag = match[0];
+      const assetName = `AI_Doll_Firmware_${tag}.zip`;
+      latest = {
+        tag, parts: match.slice(1).map(Number),
+        assetName: release.assets.some(asset => asset?.name === assetName && asset.state === 'uploaded') ? assetName : ''
+      };
+      showRelease();
+    } catch (_) {
+      versionResult.textContent = '暂时无法查询 GitHub。请稍后重试，也可以继续使用本地固件升级。';
+      releaseLink.href = `${releasesURL}/latest`;
+      releaseLink.textContent = '查看 GitHub 发布页';
+      releaseLink.hidden = false;
+    } finally {
+      clearTimeout(timeout);
+      checking = false;
+      checkButton.disabled = !canCheck;
+    }
+  }
+
+  function observeDeviceStatus(state) {
+    if (state?.firmware && state.firmware !== firmware) {
+      firmware = state.firmware;
+      versionLabel.textContent = firmware;
+      if (latest) showRelease();
+    }
+    canCheck = Boolean(state?.firmware && state.ota?.supported && state.wifi_connected &&
+      state.network_mode === 'NORMAL' && location.hostname !== state.ap_ip);
+    checkButton.disabled = !canCheck || checking;
+    if (canCheck && !autoChecked) {
+      autoChecked = true;
+      void checkRelease();
+    }
+  }
+
+  checkButton.onclick = checkRelease;
+  window.addEventListener('aidoll:device-status', event => observeDeviceStatus(event.detail));
+
   let busy = false;
   const button = document.getElementById('upgradeFirmware');
   const hint = document.getElementById('otaResult');
@@ -51,6 +145,7 @@
         try { state = await api('/api/status'); } catch (_) { continue; }
         if (state.boot_id !== before.boot_id && !state.ota.pending_verification) {
           if (state.firmware !== manifest.firmware) throw Error('设备启动了其他版本，可能已回滚。请检查状态。');
+          observeDeviceStatus(state);
           hint.textContent = '升级完成：' + state.firmware + '，配置已保留。';
           return;
         }

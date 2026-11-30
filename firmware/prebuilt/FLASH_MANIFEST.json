@@ -1,5 +1,5 @@
 {
-  "firmware": "doll-lab-0.1.5",
+  "firmware": "doll-lab-0.1.6",
   "chip": "esp32c3",
   "flashSize": "4MB",
   "flashMode": "dio",
@@ -26,8 +26,8 @@
     {
       "file": "firmware.bin",
       "offset": "0x10000",
-      "bytes": 1215488,
-      "sha256": "2642b4331fda3953ce9d1a08846401247711cf2b631cc2702f06f3ed434256a5"
+      "bytes": 1217328,
+      "sha256": "4a779fed34a9a9e2a061fd857f32484418807b69f33beb17229809a51323c698"
     }
   ],
   "target": "ai-doll-supermini-v1",

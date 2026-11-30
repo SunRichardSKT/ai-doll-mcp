@@ -8,9 +8,9 @@
 [![Hardware License: CERN OHL S v2](https://img.shields.io/badge/hardware-CERN--OHL--S--2.0-green)](hardware/LICENSE)
 [![Hardware](https://img.shields.io/badge/Hardware-ESP32--C3-blue)](hardware/gen1/README.md)
 
-[下载 v0.1.5 内测版](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [完整教程](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [AI 使用说明书](docs/ai/AI_GUIDE.md)
+[软件 v0.1.5](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [一代 C3 固件 v0.1.6](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.6) · [完整教程](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [AI 使用说明书](docs/ai/AI_GUIDE.md)
 
-**本版更新。** 一代温度端口默认使用 10 kΩ B3950，支持自定义阻温曲线，并显示 ADC 电压和换算阻值。湿润片可独立触发或与压力联动。 [更新说明](CHANGELOG.md)
+一代 C3 固件 v0.1.6 在打开设备设置页时自动检查新版。 [更新说明](CHANGELOG.md)
 
 ## 目录
 
