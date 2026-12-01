@@ -170,6 +170,7 @@ static void channelCapabilities(JsonObject out){
  out["physical_inputs_enabled"]=sensorEnabled;out["physical_outputs_enabled"]=false;out["physical_outputs_supported"]=false;out["retired_channel_count"]=retiredChannelCount;
  out["port_type_update"]=true;
  out["ntc_curve_max_points"]=NTC_MAX_CURVE_POINTS;out["wetness_standalone"]=true;
+ out["wetness_low_signal_max"]=int(WetInput::LOW_SIGNAL_LIMIT);
  JsonArray types=out["types"].to<JsonArray>();for(auto k:{DeviceKind::PRESSURE,DeviceKind::SWITCH,DeviceKind::TEMPERATURE,DeviceKind::WETNESS}){JsonObject t=types.add<JsonObject>();t["type"]=kindName(k);t["direction"]="input";t["unit"]=unitName(k);t["model"]=k==DeviceKind::PRESSURE?"fsr_adc":k==DeviceKind::TEMPERATURE?"ntc_10k_3950":k==DeviceKind::WETNESS?"conductive_pad":"dry_contact";JsonArray d=t["drivers"].to<JsonArray>();d.add("simulation");if(k!=DeviceKind::SWITCH){d.add("mux_adc");d.add("gpio_adc");}else d.add("gpio_switch");}
  out["direct_adc_gpio"]=1;out["switch_gpio"]=21;out["expansion"]="Pressure, NTC temperature and wetness share eight resistor ports; dry-contact switch on GPIO21. No motion or actuator drivers.";
 }

@@ -8,9 +8,9 @@
 [![Hardware License: CERN OHL S v2](https://img.shields.io/badge/hardware-CERN--OHL--S--2.0-green)](hardware/LICENSE)
 [![Hardware](https://img.shields.io/badge/Hardware-ESP32--C3-blue)](hardware/gen1/README.md)
 
-[软件 v0.1.5](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [一代 C3 固件 v0.1.6](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.6) · [完整教程](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [AI 使用说明书](docs/ai/AI_GUIDE.md)
+[软件 v0.1.5](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [一代 C3 固件 v0.1.7](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7) · [完整教程](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [AI 使用说明书](docs/ai/AI_GUIDE.md)
 
-一代 C3 固件 v0.1.6 在打开设备设置页时自动检查新版。 [更新说明](CHANGELOG.md)
+一代 C3 固件 v0.1.7 支持泪水感应片低读数滤波和干湿标定。设备设置页从 v0.1.6 起会自动检查新版。 [更新说明](CHANGELOG.md)
 
 ## 目录
 

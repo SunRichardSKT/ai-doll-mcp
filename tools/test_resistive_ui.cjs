@@ -14,7 +14,8 @@ const {source}=require('./firmware_test_assets.cjs');
     if(name==='get_pressure_calibration')return {engaged:false,capturing:false,ready:false,reason:'capture_all_stages',stages:[]};
     if(name==='read_channel_values'){
      if(window.disconnected)throw Error('offline');
-     return {physical_inputs_enabled:true,values:[{channel:6,type:'temperature',unit:'degC',source:'sensor',mode:'connected',...window.sample}]};
+     return {physical_inputs_enabled:true,values:[{channel:6,type:'temperature',unit:'degC',source:'sensor',mode:'connected',...window.sample},
+      {channel:1,type:'wetness',source:'sensor',mode:'connected',quality:'ok',raw:5,filtered_raw:4,active:true}]};
     }
     if(name==='get_channel_config')return {channels:window.stored};
     if(name==='set_channel_config')window.stored=args.channels;
@@ -26,7 +27,7 @@ const {source}=require('./firmware_test_assets.cjs');
   });
   await page.addScriptTag({content:source('channel_editor')});
   await page.evaluate(()=>{
-   channelCapabilities={max_channels:16,port_type_update:true,port_state_model:'per_port_v1',ntc_curve_max_points:4,wetness_standalone:true,physical_outputs_supported:false,types:[{type:'pressure',drivers:['mux_adc','gpio_adc','simulation']},{type:'temperature',drivers:['mux_adc','gpio_adc','simulation']},{type:'wetness',drivers:['mux_adc','gpio_adc','simulation']},{type:'switch',drivers:['gpio_switch','simulation']}]};
+   channelCapabilities={max_channels:16,port_type_update:true,port_state_model:'per_port_v1',ntc_curve_max_points:4,wetness_standalone:true,wetness_low_signal_max:31,physical_outputs_supported:false,types:[{type:'pressure',drivers:['mux_adc','gpio_adc','simulation']},{type:'temperature',drivers:['mux_adc','gpio_adc','simulation']},{type:'wetness',drivers:['mux_adc','gpio_adc','simulation']},{type:'switch',drivers:['gpio_switch','simulation']}]};
    channelDraft=Array.from({length:8},(_,i)=>({channel:i,name:'部位'+i,type:'pressure',driver:'mux_adc',mux_port:i,mode:i===6?'off':'connected',enabled:i!==6,options:{press_threshold:699+i,release_threshold:295+i}}));
    Object.assign(channelDraft[5],{type:'temperature',options:{model:'ntc',r25_ohm:10000,beta:3435,offset_c:1.25}});
    window.stored=JSON.parse(JSON.stringify(channelDraft));renderChannelEditor();
@@ -96,6 +97,27 @@ const {source}=require('./firmware_test_assets.cjs');
   await save(7);const legacy=await page.evaluate(()=>writes.at(-1));
   assert.equal(legacy.name,'set_channel_config');assert.equal(legacy.args.channels[0].options.press_threshold,1234);
   assert.equal(legacy.args.channels[7].options.pressure_channel,0);
+  await page.evaluate(()=>{
+   Object.assign(channelCapabilities,{port_type_update:true,wetness_standalone:true});
+   stored[7].options.pressure_channel=-1;
+   channelDraft=structuredClone(stored);renderChannelEditor();
+  });
+  await page.selectOption('#type1','wetness');
+  await page.click('#wetSignal1 summary');
+  await page.fill('#wetDryHigh1','4');await page.fill('#wetWetLow1','5');
+  const beforeWeak=await page.evaluate(()=>structuredClone(stored));
+  const beforeWeakWrites=await page.evaluate(()=>writes.length);
+  await page.click('#setWetThresholds1');
+  assert.match(await page.locator('#wetNote1').innerText(),/干湿读数太接近/);
+  await page.fill('#wetDryHigh1','1');await page.click('#setWetThresholds1');
+  assert.match(await page.locator('#wetNote1').innerText(),/干 2 \/ 湿 4/);
+  assert.equal(await page.evaluate(()=>writes.length),beforeWeakWrites);
+  await save(1);
+  const afterWeak=await page.evaluate(()=>structuredClone(stored));
+  assert.equal(afterWeak[1].type,'wetness');assert.equal(afterWeak[1].mux_port,1);
+  assert.equal(afterWeak[1].options.dry_threshold,2);assert.equal(afterWeak[1].options.wet_threshold,4);
+  assert.deepEqual(afterWeak.filter(c=>c.channel!==1),beforeWeak.filter(c=>c.channel!==1));
+  await page.waitForFunction(()=>document.getElementById('wetReading1').textContent==='实时 ADC 5 · 滤波 4 · 湿润');
   assert.equal(await page.locator('#lightTest').isVisible(),false);assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.screenshot({path:path.join(root,'build/resistive-settings.png'),fullPage:true});

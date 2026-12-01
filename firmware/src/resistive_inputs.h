@@ -52,8 +52,22 @@ struct WetOptions {
  bool needsPressure() const{return pressureChannel>=0;}
 };
 struct WetInput {
+ static constexpr int LOW_SIGNAL_LIMIT=31;
+ static constexpr int WINDOW=16;
  bool wet=false,emitted=false,rising=false,falling=false;
  uint64_t since=0,drySince=0;
+ uint16_t recent[WINDOW]={},total=0;
+ uint8_t used=0,next=0;
+ int filtered=-1;
+
+ uint8_t samplePhysical(int raw,int on,int off,bool pressed,uint64_t now,const WetOptions &o){
+  if(on>LOW_SIGNAL_LIMIT)return sample(raw,on,off,pressed,now,o);
+  total-=recent[next];recent[next]=raw;total+=raw;next=(next+1)%WINDOW;
+  if(used<WINDOW&&++used<WINDOW)return 0;
+  filtered=(total+WINDOW/2)/WINDOW;
+  return sample(filtered,on,off,pressed,now,o);
+ }
+
  // Bits: wet confirmed, one wipe per wet episode, dry confirmed.
  uint8_t sample(int raw,int on,int off,bool pressed,uint64_t now,const WetOptions &o){
   uint8_t events=0;

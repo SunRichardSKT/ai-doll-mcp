@@ -187,6 +187,7 @@ static void readChannels(JsonObject out){
    if(isfinite(resistance))p["resistance_ohm"]=resistance;else p["resistance_ohm"]=nullptr;
   }
   if(c.kind==DeviceKind::SWITCH||c.kind==DeviceKind::WETNESS)p["active"]=s.value>=0.5f;
+  if(c.kind==DeviceKind::WETNESS&&s.source=="sensor"&&quality=="ok"&&wetInputs[ch].filtered>=0)p["filtered_raw"]=wetInputs[ch].filtered;
   if(c.kind==DeviceKind::PRESSURE){p["active"]=touches[ch].active;p["press_threshold"]=c.on;p["release_threshold"]=c.off;p["calibrating"]=calibration.engaged&&calibration.channel==ch;}
  }
 }
@@ -317,7 +318,7 @@ static void touchTick(){
   }
   if(c.kind==DeviceKind::WETNESS){
    int pc=c.wet.pressureChannel;bool pressed=validChannel(pc)&&physicalChannel(channels[pc])&&touches[pc].active&&!touches[pc].simulated;
-   uint8_t flags=wetInputs[ch].sample(raw,c.on,c.off,pressed,now,c.wet);v.value=wetInputs[ch].wet?1:0;
+   uint8_t flags=wetInputs[ch].samplePhysical(raw,c.on,c.off,pressed,now,c.wet);v.value=wetInputs[ch].wet?1:0;
    if(flags&1)expansionRecord(ch,"wet",1,"sensor");
    if(flags&2)expansionRecord(ch,"wipe",1,"sensor");
    if(flags&4)expansionRecord(ch,"dry",0,"sensor");

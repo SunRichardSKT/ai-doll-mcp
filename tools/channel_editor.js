@@ -20,6 +20,12 @@ function readTemperatureCurve(text,maxPoints){
   return {temp_c,resistance_ohm};
  });
 }
+function wetnessThresholds(dryHigh,wetLow){
+ if(![dryHigh,wetLow].every(n=>Number.isInteger(n)&&n>=0&&n<=4095))throw Error('请填写 0～4095 的干布最高值和湿布最低值。');
+ const gap=wetLow-dryHigh;
+ if(gap<3)throw Error('干湿读数太接近。请重新分开采样，并检查无纺布是否同时贴住两条电极。');
+ return {dry_threshold:dryHigh+Math.floor(gap/3),wet_threshold:dryHigh+Math.ceil(gap*2/3)};
+}
 const isOutput=c=>c.type==='vibration'||c.type==='light';
 const portModeLabels={off:'关闭',simulation:'模拟',connected:'已接入'};
 function portMode(c){return c.mode||(!c.enabled?'off':c.driver==='simulation'?'simulation':'connected');}
@@ -141,6 +147,22 @@ function renderPort(c){
  temperature.append(probeLabel,reading,diagnosis,usePreset,curveSettings);box.append(temperature);
  const wetPressure=document.createElement('select');wetPressure.id='wetPressure'+ch;
  const wetField=portField('湿润片触发方式',wetPressure);box.append(wetField);
+ const wetSignal=document.createElement('details'),wetTitle=document.createElement('summary'),wetReading=document.createElement('output');
+ wetSignal.id='wetSignal'+ch;wetTitle.textContent='湿润片读数与干湿标定';wetReading.id='wetReading'+ch;
+ const dryHigh=document.createElement('input'),wetLow=document.createElement('input'),setWetThresholds=document.createElement('button'),wetNote=document.createElement('small');
+ dryHigh.id='wetDryHigh'+ch;wetLow.id='wetWetLow'+ch;
+ for(const field of [dryHigh,wetLow]){field.type='number';field.min=0;field.max=4095;field.step=1;}
+ setWetThresholds.id='setWetThresholds'+ch;setWetThresholds.type='button';setWetThresholds.textContent='计算并填入阈值';
+ wetNote.id='wetNote'+ch;wetNote.setAttribute('role','status');
+ wetSignal.append(wetTitle,wetReading,portField('干布单独采样的最高 ADC',dryHigh),portField('湿布单独采样的最低 ADC',wetLow),setWetThresholds,wetNote);box.append(wetSignal);
+ setWetThresholds.onclick=()=>{
+  try{
+   const thresholds=wetnessThresholds(dryHigh.valueAsNumber,wetLow.valueAsNumber);
+   options.value=JSON.stringify({...JSON.parse(options.value||'{}'),...thresholds},null,2);
+   const filter=thresholds.wet_threshold<=channelCapabilities.wetness_low_signal_max?'，启用低读数滤波':'';
+   wetNote.textContent='干 '+thresholds.dry_threshold+' / 湿 '+thresholds.wet_threshold+filter+'。点击保存此端口应用。';
+  }catch(e){wetNote.textContent=e.message;}
+ };
  const fillWetPressure=selected=>{
   wetPressure.replaceChildren(new Option('仅湿润触发',-1));
   for(const port of channelDraft.filter(p=>p.channel!==ch&&p.type==='pressure')){
@@ -166,6 +188,7 @@ function renderPort(c){
    const replacement=renderPort(saved);
    replacement.querySelector('#'+hardware.id).open=hardware.open;
    replacement.querySelector('#'+curveSettings.id).open=curveSettings.open;
+   replacement.querySelector('#'+wetSignal.id).open=wetSignal.open;
    box.replaceWith(replacement);
    $('portResult'+ch).textContent='已保存';$('savePort'+ch).focus({preventScroll:true});
    fillChannelSelects();if($('calibrationChannel'))fillCalibrationChannels();
@@ -210,6 +233,8 @@ function renderPort(c){
   };
   const updateSensorFields=()=>{
    wetField.hidden=type.value!=='wetness'||!channelCapabilities.wetness_standalone;
+   wetSignal.hidden=type.value!=='wetness'||!channelCapabilities.wetness_low_signal_max;
+   wetReading.textContent=c.type==='wetness'?'等待读数…':'保存为湿润片后显示实时读数。';
    temperature.hidden=type.value!=='temperature'||driver.value==='ds18b20'||!driversFor('temperature').some(d=>d==='mux_adc'||d==='gpio_adc');
    if(temperature.hidden)return;
    updateProbeLabel();
@@ -333,9 +358,18 @@ async function updateChannelReadings(){
    const reading=$('temperatureReading'+c.channel);if(reading)reading.textContent='连接中断，温度待更新';
    const diagnosis=$('temperatureDiagnosis'+c.channel);if(diagnosis)diagnosis.textContent='';
   }
+  for(const c of channelDraft)if(c.type==='wetness'){
+   const reading=$('wetReading'+c.channel);if(reading)reading.textContent='连接中断，湿润读数待更新';
+  }
   throw error;
  }
  for(const v of d.values){
+  const wetReading=$('wetReading'+v.channel);
+  if(wetReading&&v.type==='wetness'){
+   wetReading.textContent=v.mode==='off'?'端口已关闭':v.source==='sensor'&&v.quality==='ok'&&d.physical_inputs_enabled!==false?
+    '实时 ADC '+v.raw+(Number.isInteger(v.filtered_raw)?' · 滤波 '+v.filtered_raw:'')+' · '+(v.active?'湿润':'干燥'):
+    '等候有效的实物读数';
+  }
   const reading=$('temperatureReading'+v.channel);
   if(!reading||v.type!=='temperature')continue;
   if(v.value!=null&&v.quality==='ok')reading.textContent=v.value.toFixed(1)+' ℃'+(v.source==='simulation'?' · 模拟':'');
@@ -445,10 +479,11 @@ async function installSensorExperience(){
   if(diagnosticPolling||document.hidden)return;
   const calibrationVisible=$('sensorExperience').getClientRects().length>0;
   const temperaturesVisible=$('parts').getClientRects().length&&channelDraft.some(c=>c.type==='temperature'&&portMode(c)!=='off');
-  if(!calibrationVisible&&!temperaturesVisible)return;
+  const wetnessVisible=channelDraft.some(c=>c.type==='wetness'&&$('wetSignal'+c.channel)?.open&&$('wetReading'+c.channel)?.getClientRects().length);
+  if(!calibrationVisible&&!temperaturesVisible&&!wetnessVisible)return;
   diagnosticPolling=true;
   try{
-   if(latestCalibration?.capturing||temperaturesVisible)await updateChannelReadings();
+   if(latestCalibration?.capturing||temperaturesVisible||wetnessVisible)await updateChannelReadings();
    if(calibrationVisible)await refreshSensorExperience();
    $('diagnosticConnection').textContent='诊断连接正常 · 绿色：真实采样；棕色：模拟。';
   }catch(e){$('diagnosticConnection').textContent='诊断连接中断，曲线保留之前的读数。';}

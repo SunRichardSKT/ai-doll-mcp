@@ -1,6 +1,6 @@
 # 下载与交付文件
 
-[软件 v0.1.5](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [一代 C3 固件 v0.1.6](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.6)
+[软件 v0.1.5](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [一代 C3 固件 v0.1.7](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7)
 
 一代固件默认使用 10 kΩ B3950，支持自定义阻温曲线和独立湿润触发。Windows 和 Linux 包均提供 Claude Code 连接入口。[端口设置](../docs/daily/SENSOR_CHANNELS.md) · [更新说明](../CHANGELOG.md)
 
@@ -9,7 +9,7 @@
 | 包 | 适合谁 | 解压后做什么 |
 | --- | --- | --- |
 | [AI_Doll_Code_v0.1.5.zip](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_Code_v0.1.5.zip) · 40.61 MiB | Windows 用户 / 软件开发者 | 普通 Chat 双击 AI_Doll.cmd；自建应用本机接收双击 AI_Doll_Server.cmd |
-| [AI_Doll_Firmware_v0.1.6.zip](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.6/AI_Doll_Firmware_v0.1.6.zip) | 仅升级一代 C3 核心 | 按[无线升级说明](../docs/daily/OTA_UPDATE.md)操作，或使用配套 USB 烧录工具 |
+| [AI_Doll_Firmware_v0.1.7.zip](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.7/AI_Doll_Firmware_v0.1.7.zip) | 仅升级一代 C3 核心 | 按[无线升级说明](../docs/daily/OTA_UPDATE.md)操作，或使用配套 USB 烧录工具 |
 | [AI_Doll_PCB_v0.1.5.zip](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_PCB_v0.1.5.zip) · 11.10 MiB | 采购和手工焊接主板 | 按实物版本选择工程、BOM与制造文件，下单前复核 |
 | [AI_Doll_Server_v0.1.5.tar.gz](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_Server_v0.1.5.tar.gz) · 0.35 MiB | 远程 Linux 服务器 | 运行 sudo bash Install_Server.sh，按提示填写域名 |
 | [AI_Doll_Operit.toolpkg](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_Operit.toolpkg) · 0.22 MiB | Operit 安卓用户 | 在包管理中导入，选择电脑、服务器或仅手机连接，按标题绑定原聊天 |
@@ -28,7 +28,7 @@ Windows包内置Python。Linux小型包不含Windows运行环境，由容器准�
 
 ## 如何校验发布包
 
-按下载版本核对校验值。一代 C3 固件 v0.1.6 的校验值见 [SHA256SUMS.txt](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.6/SHA256SUMS.txt)。
+按下载版本核对校验值。一代 C3 固件 v0.1.7 的校验值见 [SHA256SUMS.txt](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.7/SHA256SUMS.txt)。
 
 配套软件 v0.1.5 的校验值见 [DELIVERY_MANIFEST.json](DELIVERY_MANIFEST.json) 与 [SHA256SUMS.txt](SHA256SUMS.txt)。ZIP 和 TAR 内附逐文件清单 `MANIFEST.json`，ToolPkg 使用 `CHECKSUMS.json`。Linux 包另附 `.sha256`。
 

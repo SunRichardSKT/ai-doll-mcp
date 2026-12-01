@@ -1,10 +1,10 @@
-# 第一代 ESP32-C3 预编译固件 0.1.6
+# 第一代 ESP32-C3 预编译固件 0.1.7
 
-固件 0.1.6 在设备设置页自动检查新版，可从提示下载固件包并手动确认安装。温度端口支持 10 kΩ B3950 预设与 2～4 点自定义曲线，并显示 ADC 毫伏和换算阻值。湿润片可独立触发或与压力联动。
+固件 0.1.7 增加湿润片低读数滤波和干湿标定，连接在 J1～J8 的任一湿润端口均可设置。使用步骤见[传感器端口](../../docs/daily/SENSOR_CHANNELS.md)。
 
 本项目固件及源码使用 AGPL-3.0-only，第三方组件保留原许可，范围见 [项目许可](../../LICENSING.md)。
 
-[固件 v0.1.6](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.6) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.6) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
+[固件 v0.1.7](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.7) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
 
 ## 完整四文件
 
@@ -26,7 +26,7 @@
 
 ## 构建与空间
 
-应用镜像 **1,217,328 字节**，单个 OTA 槽 **1,310,720 字节**，剩余 **93,392 字节**。设置网页和工具清单在构建时压缩，SuperMini 无线功率为 8.5 dBm。
+应用镜像 **1,219,840 字节**，单个 OTA 槽 **1,310,720 字节**，剩余 **90,880 字节**。设置网页和工具清单在构建时压缩，SuperMini 无线功率为 8.5 dBm。
 
 导出门禁：OTA余量低于24KiB阻止交付，低于32KiB告警。不能缩减历史分区换空间。源码修改后按[开发指南](../../docs/developers/DEVELOPER_GUIDE.md)重新编译，再运行`tools/export_firmware.py`更新四文件与清单。局域网升级见[OTA教程](../../docs/daily/OTA_UPDATE.md)。
 

@@ -63,6 +63,30 @@ int main(){
  assert(standalone.sample(0,500,250,false,2300,pad)==4);
  assert(!standalone.sample(1000,500,250,false,2400,pad));
  assert(standalone.sample(1000,500,250,false,3000,pad)==3);
+ WetInput weak;
+ uint64_t now=0;
+ for(int i=0;i<100;i++,now+=20){
+  const int dry=(i%25==0)?9:1+i%2;
+  assert(!weak.samplePhysical(dry,4,2,false,now,pad));
+ }
+ assert(!weak.wet&&weak.filtered<=2);
+ int wetEpisodes=0,dryEpisodes=0;
+ for(int episode=0;episode<2;episode++){
+  for(int i=0;i<90;i++,now+=20){
+   const int flags=weak.samplePhysical(4+i%3,4,2,false,now,pad);
+   assert(flags==0||flags==3);wetEpisodes+=flags==3;
+  }
+  assert(weak.wet&&weak.filtered==5);
+  for(int i=0;i<100;i++,now+=20){
+   const int flags=weak.samplePhysical(1+i%2,4,2,false,now,pad);
+   assert(flags==0||flags==4);dryEpisodes+=flags==4;
+  }
+  assert(!weak.wet);
+ }
+ assert(wetEpisodes==2&&dryEpisodes==2);
+ WetInput standard;
+ assert(standard.samplePhysical(600,500,250,false,0,pad)==0);
+ assert(standard.samplePhysical(600,500,250,false,600,pad)==3&&standard.filtered<0);
 }
 '''
         with tempfile.TemporaryDirectory(prefix='aidoll-resistive-') as folder:

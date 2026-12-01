@@ -2,7 +2,7 @@
 
 从源码构建固件、维护服务与接口，并生成交付包。[教程目录](../README.md) · [完整包安装](../start/AI_INSTALL.md)
 
-当前一代 C3 固件为 **0.1.6**，配套软件为 **0.1.5**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.6) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
+当前一代 C3 固件为 **0.1.7**，配套软件为 **0.1.5**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
 
 ## 项目结构
 
