@@ -31,7 +31,7 @@
     container.replaceChildren();
     const value=code(connection),note=document.createElement('p'),message=document.createElement('p'),
       text=document.createElement('textarea'),image=document.createElement('img');
-    note.textContent='同一部手机可下载连接文件，在 Operit 导入，或复制连接码。二维码由本页临时生成，无需在设备上贴标签。';
+    note.textContent='在 Operit 的 AI Doll 面板打开「其他连接方式」。同一部手机可粘贴连接码或导入文件，另一部手机可拍照读取二维码。';
     text.value=value;text.readOnly=true;text.hidden=true;text.rows=5;
     text.setAttribute('aria-label','Operit 连接码');text.style.cssText='width:100%;box-sizing:border-box;overflow-wrap:anywhere';
     image.hidden=true;image.alt='AI Doll 临时连接二维码';image.style.cssText='display:none;width:min(320px,100%);height:auto;background:white';
@@ -40,7 +40,7 @@
     const save=button('下载手机连接文件',()=>download(connection));
     const copy=button('复制连接码',async()=>{
       text.hidden=false;
-      try{await navigator.clipboard.writeText(value);message.textContent='连接码已复制，在 Operit 的添加娃娃页面粘贴即可。';}
+      try{await navigator.clipboard.writeText(value);message.textContent='连接码已复制，可在 Operit 的「其他连接方式」粘贴。';}
       catch(_){text.focus();text.select();message.textContent='请复制已选中的连接码，在 Operit 中粘贴。';}
     });
     const show=button('显示临时二维码',()=>{

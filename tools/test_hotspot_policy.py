@@ -32,7 +32,12 @@ struct Radio {bool online=false,failAP=false,ap=false,noAddress=false;int modes=
  void softAPdisconnect(bool){ap=false;}void setHostname(const char*){}void begin(const char* ssid,const char*){currentSSID=ssid;joins++;}void reconnect(){joins++;}
 }WiFi;
 struct {void stop(){}void start(int,const char*,IPAddress){}}dns;
-struct {String getString(const char*,const char* d){return String(d);}}prefs;
+struct {
+ bool keep=false,writeFails=false;
+ String getString(const char*,const char* d){return String(d);}
+ bool getBool(const char* key,bool fallback){return String(key)=="setup_keep_ap"?keep:fallback;}
+ size_t putBool(const char* key,bool value){assert(String(key)=="setup_keep_ap");if(writeFails)return 0;keep=value;return 1;}
+}prefs;
 struct JsonVariantConst {JsonVariantConst operator[](const char*)const{return {};};bool isNull()const{return true;}template<class T>bool is()const{return false;}template<class T>T as()const{return T();}};
 struct Field {template<class T>void operator=(T){}};struct JsonObject {Field operator[](const char*){return {};}};
 static String ssid,password,deviceName="test-doll",apName="test-id";static bool connectPending=false,scanBusy=false;static uint32_t connectAt=0,lastAttempt=0;
@@ -86,6 +91,49 @@ int main(){
  NetworkRecovery r;r.begin(0xfffff000U);assert(r.poll(uint32_t(0xfffff000U+29999U))==NetworkRecovery::NONE);
  assert(r.poll(uint32_t(0xfffff000U+30000U))==NetworkRecovery::NONE);
  assert(r.poll(uint32_t(0xfffff000U+32000U))==NetworkRecovery::CONNECT);r.connected();assert(r.poll(100000)==NetworkRecovery::NONE);
+
+ // Keeping the radio on does not extend physical setup authorization.
+ closeConfigAP();clockNow=6100000;
+ prefs.writeFails=true;assert(!setSetupHotspotAlwaysOn(true)&&!configAP&&!prefs.keep);
+ prefs.writeFails=false;assert(setSetupHotspotAlwaysOn(true)&&configAP&&prefs.keep&&!setupWindow.active);
+ openConfigAP(NetworkMode::NORMAL);assert(setupWindow.active&&networkReady());
+ tick(6700001);assert(configAP&&networkReady()&&!setupWindow.active);
+ assert(!configurationAccessAllowed(setupWindow.remaining(clockNow)>0,true,false,false,false));
+ // A fresh boot restores the AP without a new authorization window.
+ WiFi.online=false;configAP=false;setupHotspotAlwaysOn=false;networkInit();
+ assert(setupHotspotAlwaysOn&&configAP&&!setupWindow.active);
+ tick(clockNow+500);WiFi.online=true;tick(clockNow+1);assert(configAP&&networkReady());
+ // Station recovery restarts a persistent AP even without a setup window.
+ WiFi.online=false;connectionRecovery.offline=true;connectionRecovery.inFlight=false;
+ connectionRecovery.attempts=3;connectionRecovery.since=clockNow-60000;connectionRecovery.next=clockNow;
+ starts=WiFi.starts;tick(clockNow+1);assert(configAP&&!setupWindow.active&&WiFi.starts==starts+1);
+ WiFi.online=true;tick(clockNow+1);assert(networkReady());
+ assert(setSetupHotspotAlwaysOn(false)&&!prefs.keep&&configAP);
+ tick(clockNow+300);assert(!configAP&&networkReady());
+ WiFi.online=false;networkInit();assert(!configAP&&!setupHotspotAlwaysOn);
+
+ // Operit handoff waits for the exact confirmation and restores the AP only once.
+ tick(clockNow+500);WiFi.online=true;tick(clockNow+1);
+ openConfigAP(NetworkMode::NORMAL);scheduleConfigAPClose("missed-handoff");
+ const uint32_t missedClose=closeSetupAt,missedDue=setupHandoffDue;
+ tick(missedClose-1);assert(configAP);
+ tick(missedClose);assert(!configAP&&networkReady());
+ assert(!confirmSetupHandoff("older-handoff"));
+ tick(missedDue-1);assert(!configAP);
+ starts=WiFi.starts;tick(missedDue);assert(configAP&&networkReady()&&WiFi.starts==starts+1);
+ assert(!confirmSetupHandoff("missed-handoff"));
+ tick(missedDue+600001U);assert(!configAP&&networkReady()&&WiFi.starts==starts+1);
+ // Confirmation for the current handoff cancels reopening, including across millis wrap.
+ clockNow=0xfffffe00U;openConfigAP(NetworkMode::NORMAL);scheduleConfigAPClose("saved-handoff");
+ const uint32_t savedClose=closeSetupAt,savedDue=setupHandoffDue;
+ tick(savedClose);assert(!configAP&&networkReady());
+ assert(confirmSetupHandoff("saved-handoff"));
+ tick(savedDue+1);assert(!configAP&&networkReady());
+ // A later explicit close cancels recovery for a handoff that is still pending.
+ openConfigAP(NetworkMode::NORMAL);scheduleConfigAPClose("operator-closed");
+ const uint32_t cancelledDue=setupHandoffDue;
+ tick(closeSetupAt);scheduleConfigAPClose("");
+ tick(cancelledDue+1);assert(!configAP&&networkReady());
 
 }
 '''

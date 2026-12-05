@@ -95,8 +95,8 @@
     }
     const pending = busy || state.job.state === 'running';
     el('serialPorts').replaceChildren(...(state.serial_ports||[]).map(p=>{const o=document.createElement('option');o.value=p.port;o.label=p.label;return o;}));
-    el('usbProgress').textContent=local.device_ip?'设备已联网：'+local.device_ip+'。可直接自动配对 Wi-Fi，无需再次填写密码。':local.transport==='usb'?'USB 已连接。请在下方配置家庭 Wi-Fi，看到已连接后点击“自动配对 Wi-Fi”。':'请先连接开发板；已联网设备将跳过 Wi-Fi 表单。';
     setBusy(pending);
+    renderDeviceStep();
     if (state.job.state === 'running') notice(state.job.message);
     if (state.job.state === 'error') notice(state.job.message, true);
     if (state.job.message !== lastJobMessage && state.job.state !== 'idle') {
@@ -121,6 +121,33 @@
     if (!el('operitMode').dataset.loaded && op.mode) {el('operitMode').value = op.mode;el('operitMode').dataset.loaded = 'true';}
     if (frame && !local.running) detachFrame();
     mountFrame();
+  }
+  function deviceStep() {
+    const local = state?.collector;
+    if (local?.running && local.transport === 'usb' && !local.collector_error) return local.device_ip ? 'usb-online' : 'usb';
+    return state?.paired ? 'paired' : 'connect';
+  }
+  function renderDeviceStep() {
+    const phase = deviceStep(), setup = currentView === 'setup';
+    const usbReady = phase === 'usb' || phase === 'usb-online';
+    const paired = phase === 'paired';
+    el('serialFields').hidden = setup && phase !== 'connect';
+    el('connectUsb').hidden = setup && phase !== 'connect';
+    el('autoPairUsb').hidden = setup && phase !== 'usb-online';
+    el('usbWifi').hidden = setup;
+    el('usbSetupTitle').hidden = setup;
+    el('usbProgress').textContent = usbReady ? (phase === 'usb-online'
+      ? '娃娃已联网（' + state.collector.device_ip + '）。点击「自动配对 Wi-Fi」保存连接。'
+      : 'USB 已连接。可在下方配置家庭 Wi-Fi。仅使用数据线时，可直接继续。')
+      : paired ? 'Wi-Fi 配对已保存。' : '请连接开发板。已联网的娃娃会直接配对。';
+    if (currentStep === 1) {
+      el('stepNext').textContent = paired ? '选择 AI 客户端' : '继续使用 USB';
+      el('stepNext').hidden = !usbReady && !paired;
+      el('stepNext').disabled = busy || state?.job.state === 'running';
+    } else {
+      el('stepNext').hidden = false;
+      el('stepNext').disabled = false;
+    }
   }
   async function refresh() {
     state = await api('/api/state');
@@ -214,6 +241,7 @@
     }
     el('stepBack').disabled = currentStep === 0;
     el('stepNext').textContent = currentStep === 3 ? (el('hostChoice').value==='deepseek'?'返回概览':'完成，返回概览') : '下一步';
+    renderDeviceStep();
     mountFrame();
   }
   function detachFrame() {
@@ -225,7 +253,10 @@
     const slot = document.querySelector('#view-' + currentView + ' [data-embed]');
     if (!slot || (currentView==='simulation'&&!el('developerPanel').open)) { detachFrame(); return; }
     const panel = panelOverride || slot.dataset.embed;
-    if(panel==='wifi'&&(!usbWifiOpen||state?.collector.transport!=='usb'||(currentView==='setup'&&currentStep!==1))){detachFrame();return;}
+    if (panel === 'wifi') {
+      const open = currentView === 'setup' ? currentStep === 1 && deviceStep() === 'usb' : usbWifiOpen;
+      if (!open || state?.collector.transport !== 'usb') { detachFrame(); return; }
+    }
     if (!state?.collector.running) {
       if (!slot.querySelector('.embed-empty')) {
         slot.replaceChildren();
@@ -260,6 +291,7 @@
     if (view === 'setup') el('secureForm').append(...el('mcpFormSlot').childNodes);
     (view==='setup'?el('setupUsbSlot'):el('deviceUsbSlot')).append(el('usbControls'));
     (view==='setup'?el('setupOperitSlot'):el('view-operit')).append(el('operitControls'));
+    renderDeviceStep();
     mountFrame();
     location.hash = view;
   }
@@ -272,17 +304,22 @@
   bind('stepBack', () => showStep(currentStep - 1));
   bind('stepNext', () => {
     if (currentStep === 0 && !state.environment_ready) throw Error('请先准备电脑运行环境。');
-    if (currentStep === 1 && !state.paired && state.connection.transport !== 'usb') throw Error('请先选择开发板完成 USB 配网及自动配对，或展开热点说明。');
+    if (currentStep === 1 && deviceStep() === 'connect') throw Error('请先连接开发板或保存 Wi-Fi 配对。');
     if (currentStep === 2 && !el('hostChoice').value) throw Error('请选择你正在使用的 AI 应用。');
     if (currentStep === 3) navigate('overview'); else showStep(currentStep + 1);
   });
   bind('pairButton', () => run('pair', {host: el('deviceHost').value, token: el('deviceToken').value, admin_user: el('deviceAdminUser').value, admin_password: el('deviceAdminPassword').value}));
   bind('connectUsb', async () => {
     await run('usb', {port: el('serialPort').value});
-    if(state.collector.device_ip){await run('usb-pair-wifi',{port:el('serialPort').value});return;}
+    if(deviceStep() === 'usb-online'){await pairUsb();return;}
     usbWifiOpen=true;mountFrame('wifi');
   });
-  bind('autoPairUsb', async () => {await run('usb-pair-wifi', {port: el('serialPort').value});usbWifiOpen=false;detachFrame();});
+  async function pairUsb() {
+    await run('usb-pair-wifi', {port: el('serialPort').value});
+    usbWifiOpen=false;
+    detachFrame();
+  }
+  bind('autoPairUsb', pairUsb);
   bind('usbWifi', () => {
     if (state.collector.transport !== 'usb') throw Error('请先切换为 USB 连接。Wi-Fi 已连接时可直接打开设备设置页。');
     usbWifiOpen=true;
@@ -369,7 +406,7 @@
     if(route==='gemini_http'){
       el('cloudHeading').textContent='Gemini 官方网页与手机：自定义应用';
       el('cloudInstructions').textContent='在 Gemini 网页 Settings → Connected Apps → Custom apps 添加完整 MCP 地址，按页面提示连接；在聊天输入 @ 选择该应用。首次添加在网页完成，连接后手机 App 也可使用。';
-      el('cloudNetworkHint').textContent='需要公网 HTTPS 地址。Google 当前要求美国地区、18岁以上的个人账号、英文界面且开启 Keep Activity；没有入口时可选择 Gemini CLI。也可按官方指南使用 Gemini Apps Developer Mode。';
+      el('cloudNetworkHint').textContent='需要公网 HTTPS 地址。Google 当前要求美国地区、18岁以上的个人账号、英文界面且开启 History（历史）；没有入口时可选择 Gemini CLI。也可按官方指南使用 Gemini Apps Developer Mode。';
       el('cloudOfficial').href='https://support.google.com/gemini/answer/17209137?hl=en-45';
     }
     el('aiConnectionTitle').textContent=secure?'ChatGPT 隧道':'AI 接入方式';

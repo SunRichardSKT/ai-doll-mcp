@@ -87,7 +87,7 @@ claude --mcp-config ./build/device-lab/AI_Doll_Claude_Code.json
 
 管理中心选择“Gemini 网页／手机”，或在服务器设备卡选择 Gemini 网页／手机，复制设备专用公网 HTTPS MCP 地址。在 Gemini 网页的 Settings → Connected Apps → Custom apps 添加地址，按提示完成，在聊天中输入 `@` 选择应用；首次连接在网页完成，之后手机也可使用。
 
-Google 当前要求美国地区、18岁以上的个人账号、英文界面，并开启 Keep Activity。入口尚未对自己的账号开放时，可以选择下方 CLI 路线。[Google 官方说明](https://support.google.com/gemini/answer/17209137?hl=en-45)
+Google 当前要求美国地区、18岁以上的个人账号、英文界面，并开启 History。入口尚未对自己的账号开放时，可以选择下方 CLI 路线。[Google 官方说明](https://support.google.com/gemini/answer/17209137?hl=en-45)
 
 开发者也可在 `gemini.google.com/devmode` 创建自定义 MCP 应用，输入公网 HTTPS 地址，检查工具发现并调用。项目使用设备私密路径，未配置 OAuth 时不填写 OAuth 客户端密钥。[官方开发模式步骤](https://developers.google.com/connected-apps/mcp/dev-mode/usage)
 

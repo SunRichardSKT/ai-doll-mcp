@@ -43,7 +43,7 @@ const {chromium}=require('playwright');
     assert.match(await page.locator('#devices').textContent(),/\.gemini\/settings.json/);
     await page.getByLabel('选择 AI 客户端').selectOption('gemini_app');
     assert.match(await page.locator('#devices').textContent(),/Connected Apps/);
-    assert.match(await page.locator('#devices').textContent(),/Keep Activity/);
+    assert.match(await page.locator('#devices').textContent(),/History/);
     await page.getByLabel('选择 AI 客户端').selectOption('operit');
     await page.getByRole('link',{name:'下载 Operit 连接文件',exact:true}).waitFor();
     const pkg=page.waitForEvent('download');await page.getByRole('link',{name:'下载手机工具包',exact:true}).click();

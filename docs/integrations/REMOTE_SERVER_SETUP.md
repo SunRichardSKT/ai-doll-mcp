@@ -2,7 +2,7 @@
 
 在自己的 Linux 服务器接收娃娃上传、保存历史，并向手机提供 MCP 连接。使用小型服务包即可。[教程目录](../README.md) · [选择连接方式](../start/MCP_TRANSPORT_DECISION.md)
 
-本页对应 **v0.1.5 内测版**。从[同一 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5)下载 Linux 包、安装器和 Operit 工具包，在解压目录运行安装器；升级保留原部署目录与数据卷。[更新说明](../../CHANGELOG.md)
+本页对应 **v0.1.8 正式版**。从[同一 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)下载 Linux 包、安装器和 Operit 工具包，在解压目录运行安装器；升级保留原部署目录与数据卷。[更新说明](../../CHANGELOG.md)
 
 整个流程是：**准备服务器和域名 → 运行安装入口 → 打开管理页面 → 手机连接娃娃 → 将 MCP 地址接入原聊天**。小型包同时包含接收服务和 MCP，原前端与 MCP 可以部署在同一台服务器。
 
@@ -20,12 +20,12 @@ Operit 用户部署后可直接在服务器管理页下载手机工具包与设�
 
 ## 2. 上传并运行发布包
 
-将本机 `delivery/AI_Doll_Server_v0.1.5.tar.gz` 与同目录的 `.sha256` 文件上传到服务器同一目录。在 SSH 终端校验、解压，然后运行**包内**入口：
+将本机 `delivery/AI_Doll_Server_v0.1.8.tar.gz` 与同目录的 `.sha256` 文件上传到服务器同一目录。在 SSH 终端校验、解压，然后运行**包内**入口：
 
 ```bash
-sha256sum -c AI_Doll_Server_v0.1.5.tar.gz.sha256
+sha256sum -c AI_Doll_Server_v0.1.8.tar.gz.sha256
 mkdir ai-doll-server-0.1.5
-tar -xzf AI_Doll_Server_v0.1.5.tar.gz -C ai-doll-server-0.1.5
+tar -xzf AI_Doll_Server_v0.1.8.tar.gz -C ai-doll-server-0.1.8
 cd ai-doll-server-0.1.5
 sudo bash Install_Server.sh
 ```
@@ -56,7 +56,7 @@ sudo ai-doll-server link
 
 1. 在服务器管理页点击 **生成设备连接配置**，复制生成的配置。
 2. 手机连接娃娃热点，打开固定页 `http://192.168.4.1/`；本版首次热点最长10分钟，新配网成功后约90秒关闭；需要时运行中长按BOOT约3秒重新开启。在家庭Wi-Fi下通过已配对客户端的设置链接或网页登录访问设备。家庭网络需要 2.4 GHz。
-3. 在 **直连服务器** 设置中粘贴配置，填入并保存。
+3. 在 **直连服务器** 设置中粘贴配置，点击 **保存服务器连接**。
 4. 回到服务器管理页刷新，等待设备实际上传后显示 **在线**。
 
 服务器无法直接访问家中开发板的内网 IP，因此首次通过手机保存配置。之后 ESP32 主动上传，电脑无需常开，开发板可以独立供电。只有实际装好的端口才设为“已接入”；未安装的关闭，模拟测试另选一个端口，物理输出保持关闭。

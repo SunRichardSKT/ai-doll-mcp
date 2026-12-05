@@ -1,10 +1,10 @@
-# 第一代 ESP32-C3 预编译固件 0.1.7
+# 第一代 ESP32-C3 预编译固件 0.1.8
 
 固件 0.1.7 增加湿润片低读数滤波和干湿标定，连接在 J1～J8 的任一湿润端口均可设置。使用步骤见[传感器端口](../../docs/daily/SENSOR_CHANNELS.md)。
 
 本项目固件及源码使用 AGPL-3.0-only，第三方组件保留原许可，范围见 [项目许可](../../LICENSING.md)。
 
-[固件 v0.1.7](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.7) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
+[固件 v0.1.8](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.8) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
 
 ## 完整四文件
 
@@ -19,7 +19,7 @@
 
 ## 使用与能力
 
-- 首次热点最长10分钟，新配网成功后约90秒关闭。正常重启不开热点；运行中长按BOOT约3秒重新开启，连接后访问`http://192.168.4.1/setup`。
+- 首次热点最长10分钟，新配网成功后约90秒关闭。热点常开关闭时，正常重启不开热点；运行中长按BOOT约3秒重新开启，连接后访问`http://192.168.4.1/setup`。
 - 支持真实／模拟端口独立设置、压力校准、部位命名、固定`.local`名称和身份查询。全新安装只启用CH0真实采样，其余压力端口关闭；升级保留已有设置。
 - 本版固件公开23个工具，保留内部归档租约接口，支持两线 NTC 10 kΩ B3950 与湿润片；动作、数字温度和外接输出仍不支持。租约默认90秒，每30秒续租，持久记录确认需匹配启动、epoch、持有者及其已读取游标。
 - 支持连接文件、连接码和临时二维码、设备直传、断网缓存及OTA。不增加物理输出；原压力端口、校准与电气参数保留，不自动转换成扩展类型。

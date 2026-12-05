@@ -8,7 +8,7 @@ Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端�
 
 - 一台 Windows 64 位电脑，能联网。
 - 已烧录并供电的娃娃；空白开发板先按 [一键烧录](QUICK_FLASH.md)。
-- [Windows完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_Code_v0.1.5.zip)，按本版Release的`SHA256SUMS.txt`校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。GitHub 的“Download ZIP”是源码，不能替代自带运行环境的完整包。
+- [Windows完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip)，按本版Release的`SHA256SUMS.txt`校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。GitHub 的“Download ZIP”是源码，不能替代自带运行环境的完整包。
 
 ## 第一步：打开管理中心
 
@@ -18,11 +18,12 @@ Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端�
 
 ## 第二步：连接娃娃
 
-在首次安装第2步，用 USB 数据线连接开发板，选择列表中的实际串口，点击“连接开发板，检查联网”。
+在首次安装第2步，用 USB 数据线连接开发板，选择列表中的实际串口，点击“连接开发板”。
 
 - 已经联网：自动读取地址与令牌并配对，跳过填写网络。
-- 尚未联网：在下方 USB 配网页扫描、填写家庭2.4 GHz Wi-Fi，等待“已连接”，再点“已联网，自动配对 Wi-Fi”。
-- 没有 USB：展开热点说明；手填地址与令牌在“高级”内。
+- 尚未联网：在下方 USB 配网页扫描、填写家庭2.4 GHz Wi-Fi，等待“已连接”，再点“自动配对 Wi-Fi”。
+- 仅用数据线：连接成功后点“继续使用 USB”。
+- 没有 USB：展开热点说明；通过“手动配对 Wi-Fi”填写地址与令牌。
 
 确认连接切换为 Wi-Fi、设备 ID 和同步时间正常后，可改用独立供电。[配网与无线配对](../daily/WIFI_CONNECTION.md)
 

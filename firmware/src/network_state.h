@@ -23,10 +23,13 @@ static void deviceNameTick(){
 
 enum class NetworkMode { SETUP, CONNECTING, NORMAL, RECOVERY };
 static NetworkMode networkMode=NetworkMode::CONNECTING;
-static bool configAP=false, allowConnect=true;
+static bool configAP=false, allowConnect=true, setupHotspotAlwaysOn=false;
 static SetupWindow setupWindow;
 static String setupAPPassword;
 static uint32_t closeSetupAt=0;
+static constexpr uint32_t SETUP_HANDOFF_WAIT_SEC=30;
+static String setupHandoffId;
+static uint32_t setupHandoffDue=0;
 static String apStartError;
 static uint32_t apLastAttempt=0,apStartAttempts=0;
 static volatile int lastRadioEvent=-1,lastDisconnectReason=0;
@@ -50,6 +53,17 @@ static constexpr int SETUP_BUTTON_PIN=9; // SuperMini BOOT, active low. Do not h
 static const char* networkModeName(){
  switch(networkMode){case NetworkMode::SETUP:return "SETUP_MODE";case NetworkMode::NORMAL:return "NORMAL";case NetworkMode::RECOVERY:return "RECOVERY";default:return "CONNECTING";}
 }
+static void scheduleConfigAPClose(const String& handoffId){
+ closeSetupAt=millis()+300;
+ if(!closeSetupAt)closeSetupAt=1;
+ setupHandoffId=handoffId;
+ setupHandoffDue=closeSetupAt+SETUP_HANDOFF_WAIT_SEC*1000U;
+}
+static bool confirmSetupHandoff(const String& handoffId){
+ if(setupHandoffId.isEmpty()||setupHandoffId!=handoffId)return false;
+ setupHandoffId="";
+ return true;
+}
 static void closeConfigAP(){
  setupWindow.close();closeSetupAt=0;dns.stop();WiFi.softAPdisconnect(true);configAP=false;
  WiFi.mode(WIFI_STA);allowConnect=!ssid.isEmpty();
@@ -65,8 +79,18 @@ static void startConfigAP(){
  apStartError=configAP?"":!radio?"wifi_mode_failed":!address?"ap_ip_failed":!opened?"softap_start_failed":"ap_configuration_mismatch";
  if(configAP)dns.start(53,"*",WiFi.softAPIP());
 }
+static bool setSetupHotspotAlwaysOn(bool enabled){
+ if(setupHotspotAlwaysOn==enabled)return true;
+ if(!prefs.putBool("setup_keep_ap",enabled))return false;
+ setupHotspotAlwaysOn=enabled;
+ if(enabled){
+  closeSetupAt=0;setupHandoffId="";
+  if(!configAP)startConfigAP();
+ }else if(configAP&&!setupWindow.remaining(millis()))closeSetupAt=millis()+300;
+ return true;
+}
 static void openConfigAP(NetworkMode mode){
- setupWindow.open(millis());closeSetupAt=0;startConfigAP();
+ setupWindow.open(millis());closeSetupAt=0;setupHandoffId="";startConfigAP();
  bool online=WiFi.status()==WL_CONNECTED;setupWindow.joined=online;
  networkMode=online?NetworkMode::NORMAL:mode;allowConnect=!ssid.isEmpty();
  if(allowConnect&&!online){connectPending=true;connectAt=millis()+500;}
@@ -85,13 +109,24 @@ static void networkInit(){
  WiFi.onEvent(radioEvent);WiFi.setSleep(false);
  WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(false);
  setupAPPassword=prefs.getString("setup_psk","");
+ setupHotspotAlwaysOn=prefs.getBool("setup_keep_ap",false);
  if(ssid.isEmpty())openConfigAP(NetworkMode::SETUP);
- if(!ssid.isEmpty()){networkMode=NetworkMode::CONNECTING;allowConnect=true;connectPending=true;connectAt=millis()+500;}
+ else{
+  if(setupHotspotAlwaysOn)startConfigAP();
+  networkMode=NetworkMode::CONNECTING;allowConnect=true;connectPending=true;connectAt=millis()+500;
+ }
 }
-static void networkTick(){
+static void networkTick(bool canRestoreHandoff=true){
  uint32_t now=millis();
- if((setupWindow.active&&!setupWindow.remaining(now))||(closeSetupAt&&(int32_t)(now-closeSetupAt)>=0))closeConfigAP();
- if(setupWindow.active&&!configAP&&now-apLastAttempt>=5000)startConfigAP();
+ if(closeSetupAt&&(int32_t)(now-closeSetupAt)>=0)closeConfigAP();
+ else if(setupWindow.active&&!setupWindow.remaining(now)){
+  if(setupHotspotAlwaysOn)setupWindow.close();else closeConfigAP();
+ }
+ if(canRestoreHandoff&&!setupHandoffId.isEmpty()&&(int32_t)(now-setupHandoffDue)>=0){
+  // Opening consumes this handoff, so its recovery window expires normally.
+  openConfigAP(NetworkMode::SETUP);
+ }
+ if((setupHotspotAlwaysOn||setupWindow.remaining(now))&&!configAP&&now-apLastAttempt>=5000)startConfigAP();
  bool held=digitalRead(SETUP_BUTTON_PIN)==LOW;
  if(held&&!buttonDown){buttonDown=true;buttonDownAt=now;buttonHandled=false;}
  if(!held){buttonDown=false;buttonHandled=false;}
@@ -109,7 +144,7 @@ static void networkTick(){
     if(action==NetworkRecovery::RESTART_RADIO){
      if(mdnsActive){MDNS.end();mdnsActive=false;}
      WiFi.disconnect(false,false);WiFi.mode(WIFI_OFF);configAP=false;connectionRecovery.resets++;
-     if(setupWindow.active&&setupWindow.remaining(now))startConfigAP();
+     if(setupHotspotAlwaysOn||setupWindow.remaining(now))startConfigAP();
     }
     if(action!=NetworkRecovery::NONE)beginNetworkConnect();
    }

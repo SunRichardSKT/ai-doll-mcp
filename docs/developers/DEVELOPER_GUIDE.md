@@ -2,7 +2,7 @@
 
 从源码构建固件、维护服务与接口，并生成交付包。[教程目录](../README.md) · [完整包安装](../start/AI_INSTALL.md)
 
-当前一代 C3 固件为 **0.1.7**，配套软件为 **0.1.5**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.7) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
+当前一代 C3 固件为 **0.1.8**，配套软件为 **0.1.8**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
 
 ## 项目结构
 
@@ -92,11 +92,11 @@ Node / Playwright 页面测试需要开发者另装对应环境，运行 `tools/
 .\.venv\Scripts\python.exe -X utf8 tools/build_portable_python.py
 .\.venv\Scripts\python.exe -X utf8 hardware/gen1/enclosure/package_enclosures.py --output delivery/AI_Doll_Enclosures_v0.1.5.zip --stacked-output delivery/AI_Doll_Stacked_Enclosure_v0.1.5.zip
 .\.venv\Scripts\python.exe -X utf8 tools/package_companion.py
-.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Code_v0.1.5.zip
-.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Server_v0.1.5.tar.gz
+.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Code_v0.1.8.zip
+.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Server_v0.1.8.tar.gz
 .\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --repository .
-.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Code_v0.1.5.zip
-.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Server_v0.1.5.tar.gz
+.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Code_v0.1.8.zip
+.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Server_v0.1.8.tar.gz
 ```
 
 `build_portable_python.py` 从官方 CPython 和固定 wheel 构建 Windows x64 运行环境，需要联网。已有完整运行环境时先验证并复用，不要再次覆盖运行中的 `python/`；确需重建时，在停止本项目服务后，将整个已有 `python/` 移到项目内明确的备份位置，再恢复源码的 README、许可和版本元数据后构建。不要打包开发用 `.venv`。

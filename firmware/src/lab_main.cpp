@@ -19,7 +19,7 @@ static int lastWifi=-1;
 static constexpr int LED_PIN=8; // Common SuperMini blue LED, active low.
 static bool scanBusy=false;
 static uint32_t scanStartedAt=0;
-static const char* VERSION="doll-lab-0.1.7";
+static const char* VERSION="doll-lab-0.1.8";
 static const char* PROTOCOL="2025-11-25";
 
 static String encode(const JsonDocument &d){String s;serializeJson(d,s);return s;}
@@ -38,6 +38,8 @@ static void sendJson(int code,const JsonDocument &d);
 static void remoteStatus(JsonObject out);
 static void status(JsonObject o){
  o["network_mode"]=networkModeName();o["config_ap_open"]=configAP;o["setup_window_supported"]=true;o["setup_remaining_sec"]=(setupWindow.remaining(millis())+999)/1000;o["setup_password_required"]=!setupAPPassword.isEmpty();o["setup_button_gpio"]=SETUP_BUTTON_PIN;
+ o["setup_hotspot_always_on"]=setupHotspotAlwaysOn;
+ o["setup_pairing_handoff_sec"]=SETUP_HANDOFF_WAIT_SEC;
  if(networkReady())o["wifi_rssi_dbm"]=WiFi.RSSI();else o["wifi_rssi_dbm"]=nullptr;
  o["wifi_radio_mode"]=(int)WiFi.getMode();o["ap_actual_ssid"]=WiFi.softAPSSID();o["ap_mac"]=WiFi.softAPmacAddress();
  o["ap_start_error"]=apStartError;o["ap_start_attempts"]=apStartAttempts;
@@ -229,8 +231,11 @@ static void serialCommand(const String &line){
    if(!in["password"].is<String>()||(in["password"].as<String>().length()>0&&(in["password"].as<String>().length()<8||in["password"].as<String>().length()>63))){out["error"]="Hotspot password: empty or 8..63 bytes";if(in["serial_request_id"].is<String>())out["serial_request_id"]=in["serial_request_id"];serialJson(out);return;}
    setupAPPassword=in["password"].as<String>();prefs.putString("setup_psk",setupAPPassword);
   }
-  if(in["enabled"].is<bool>()&&!in["enabled"].as<bool>())closeConfigAP();else openConfigAP(NetworkMode::SETUP);
-  out["ok"]=true;out["setup_remaining_sec"]=(setupWindow.remaining(millis())+999)/1000;
+  if(in["enabled"].is<bool>()&&!in["enabled"].as<bool>()){
+   if(setSetupHotspotAlwaysOn(false)){setupHandoffId="";closeConfigAP();out["ok"]=true;}
+   else{out["ok"]=false;out["error"]="Could not save hotspot settings";}
+  }else{openConfigAP(NetworkMode::SETUP);out["ok"]=true;}
+  out["setup_remaining_sec"]=(setupWindow.remaining(millis())+999)/1000;
  }
  else if(cmd=="scan")scanWifi(out.to<JsonObject>(),in["start"]|false);
  else if(cmd=="setup"){out["ap_ssid"]=deviceName;out["device_name"]=deviceName;out["ap_password"]=apPass;out["admin_user"]=adminUser;out["auth_enabled"]=adminAuthEnabled;out["mcp_token"]=token;}
@@ -301,13 +306,40 @@ void setup(){
   JsonDocument in,out;if(web.arg("plain").length()>256||deserializeJson(in,web.arg("plain"))){web.send(400,"text/plain","Invalid JSON");return;}
   String action=in["action"]|"";
   if(action=="open"){if(web.client().localIP()==WiFi.softAPIP()){web.send(403,"text/plain","Use BOOT to reopen the pairing window");return;}openConfigAP(NetworkMode::SETUP);}
-  else if(action=="close"){closeSetupAt=millis()+300;}
+  else if(action=="close"){
+   const bool afterWifi=in["after_wifi"]|false;
+   String handoffId;
+   if(!in["handoff_id"].isNull()){
+    handoffId=in["handoff_id"].as<String>();
+    if(!in["handoff_id"].is<String>()||handoffId.isEmpty()||handoffId.length()>64){web.send(400,"text/plain","Invalid handoff ID");return;}
+    if(!afterWifi||!configAP||web.client().localIP()!=WiFi.softAPIP()){web.send(403,"text/plain","Start handoff from the temporary hotspot");return;}
+   }
+   if(afterWifi){
+    if(setupHotspotAlwaysOn){out["error"]="热点常开已启用。";sendJson(409,out);return;}
+    if(!networkReady()){out["error"]="家庭 Wi-Fi 尚未连通，临时热点仍开启。";sendJson(409,out);return;}
+   }
+   if(!setSetupHotspotAlwaysOn(false)){out["error"]="热点设置保存失败。";sendJson(500,out);return;}
+   scheduleConfigAPClose(handoffId);
+  }else if(action=="always_on"&&in["enabled"].is<bool>()){
+   if(!setSetupHotspotAlwaysOn(in["enabled"].as<bool>())){out["error"]="热点设置保存失败。";sendJson(500,out);return;}
+  }
   else if(action=="password"&&in["password"].is<String>()){
    String value=in["password"].as<String>();
    if(!value.isEmpty()&&(value.length()<8||value.length()>63)){web.send(400,"text/plain","Password: empty or 8..63 bytes");return;}
    setupAPPassword=value;prefs.putString("setup_psk",value);
   }else{web.send(400,"text/plain","Invalid hotspot action");return;}
-  out["ok"]=true;out["setup_remaining_sec"]=(setupWindow.remaining(millis())+999)/1000;sendJson(200,out);
+  out["ok"]=true;out["setup_hotspot_always_on"]=setupHotspotAlwaysOn;out["config_ap_open"]=configAP;
+  out["setup_remaining_sec"]=(setupWindow.remaining(millis())+999)/1000;sendJson(200,out);
+ });
+ web.on("/api/pairing/confirm",HTTP_POST,[]{
+  // A saved phone connection proves possession of the device token over the station interface.
+  if(!networkReady()||web.client().localIP()!=WiFi.localIP()||!originOK()||web.header("X-Setup-Token")!=token){web.send(403,"text/plain","Forbidden");return;}
+  JsonDocument in,out;
+  if(web.arg("plain").length()>128||deserializeJson(in,web.arg("plain"))||!in["handoff_id"].is<String>()){
+   web.send(400,"text/plain","Invalid handoff ID");return;
+  }
+  bool confirmed=confirmSetupHandoff(in["handoff_id"].as<String>());
+  out["confirmed"]=confirmed;sendJson(confirmed?200:409,out);
  });
  web.on("/api/security",HTTP_POST,[]{
   if(!admin())return;
@@ -368,7 +400,7 @@ void loop(){
  if(scanBusy && (WiFi.scanComplete()>=0 || millis()-scanStartedAt>25000))scanBusy=false;
  web.handleClient();if(configAP)dns.processNextRequest();
  while(Serial.available()){char c=Serial.read();if(c=='\n'){if(serialLine.length())serialCommand(serialLine);serialLine="";}else if(c!='\r'){if(serialLine.length()<16384)serialLine+=c;else serialLine="";}}
- networkTick();
+ networkTick(!otaActive&&!otaCommitted);
  discoveryTick();
  remoteTick();
  int state=WiFi.status();if(state!=lastWifi){lastWifi=state;JsonDocument d;d["event"]="wifi";d["status"]=state;d["ip"]=WiFi.localIP().toString();serialJson(d);}

@@ -46,6 +46,42 @@ function phoneFixture({home='192.168.1.25',wrongIP=false}={}){
  const staleIP=phoneFixture(),originalTool=staleIP.options.tool;
  staleIP.options.tool=async(...args)=>({...await originalTool(...args),network_ready:false,wifi_connected:false});
  assert.equal((await staleIP.pairing.readHotspot()).connected_to_home,false,'cached IP alone does not mean connected');
+ const permanent=phoneFixture(),permanentTool=permanent.options.tool;
+ permanent.options.tool=async(...args)=>({...await permanentTool(...args),config_ap_open:true,setup_window_supported:true,setup_hotspot_always_on:true,ssid:'Home-2.4G'});
+ const kept=await permanent.pairing.readHotspot();
+ assert.equal(kept.hotspot_always_on,true);assert.equal(kept.can_exit_hotspot,false);assert.equal(kept.home_ssid,'Home-2.4G');
+ await permanent.pairing.finish({candidate_id:kept.candidate_id,exit_hotspot:true},prior);
+ assert.equal(permanent.requests.some(request=>request.url.endsWith('/api/hotspot')),false,'always-on hotspots stay open during pairing');
+ const permanentHTTP=permanent.tools.Net.http;
+ permanent.tools.Net.http=async p=>p.url==='http://192.168.4.1/api/setup'?{statusCode:401,content:''}:permanentHTTP(p);
+ assert.equal((await permanent.pairing.readHotspot()).candidate_id,kept.candidate_id,'matching draft can read an always-on hotspot after its temporary window ends');
+ const handoff=phoneFixture(),handoffTool=handoff.options.tool,network=handoff.tools.Net.http;
+ handoff.options.tool=async(...args)=>({...await handoffTool(...args),config_ap_open:true,setup_window_supported:true,
+  setup_hotspot_always_on:false,setup_pairing_handoff_sec:30});
+ let homeReached=false,handoffId,confirmations=0;
+ handoff.tools.Net.http=async p=>{
+  if(p.url==='http://192.168.4.1/api/hotspot'){
+   handoffId=JSON.parse(p.body).handoff_id;
+   throw Error('device disconnected the hotspot before replying');
+  }
+  if(p.url==='http://192.168.1.25/api/pairing/confirm'){
+   assert.equal(handoff.cfg().connection?.device_id,connection.device_id);
+   assert.equal(JSON.parse(p.body).handoff_id,handoffId);
+   confirmations++;return {statusCode:200,content:'{"confirmed":true}'};
+  }
+  if(!homeReached&&p.method==='GET'&&!p.url.startsWith('http://192.168.4.1/'))throw Error('phone has not switched networks');
+  return network(p);
+ };
+ const handoffCandidate=await handoff.invoke('read_hotspot_pairing');
+ assert.equal(handoffCandidate.hotspot_recovery_sec,30);
+ const handoffArgs={candidate_id:handoffCandidate.candidate_id};
+ await assert.rejects(handoff.invoke('finish_pairing',{...handoffArgs,exit_hotspot:true}),/尚未核对到家庭设备/);
+ assert.equal(handoff.cfg().connection,null);assert.equal(confirmations,0);
+ assert.equal(JSON.parse(handoff.disk.get('/managed/pairing_draft.json')).handoff_id,handoffId);
+ homeReached=true;
+ await handoff.invoke('finish_pairing',handoffArgs);
+ assert.equal(confirmations,1,'retry confirms the original handoff after saving');
+ assert.equal(await handoff.pairing.pending(),null);
  const expired=phoneFixture();await expired.pairing.readHotspot();expired.advance(16*60*1000);
  assert.equal((await expired.pairing.pending()).expired,true);assert.equal((await expired.pairing.pending()).step,1);
  const restored=phoneFixture();restored.disk.set('/managed/pairing_draft.json',unconfigured.disk.get('/managed/pairing_draft.json'));

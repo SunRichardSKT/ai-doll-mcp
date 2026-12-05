@@ -6,7 +6,7 @@ async function Screen(ctx) {
  const [savedState,setState]=ctx.useState('status',{}),[savedPanel,setPanel]=ctx.useState('panel',{});
  let state=savedState,panel=savedPanel;
  const [duration,setDuration]=ctx.useState('duration',60),[continuous,setContinuous]=ctx.useState('continuous',false);
- const [mode,setMode]=ctx.useState('setupMode','import'),[host,setHost]=ctx.useState('deviceHost','');
+ const [manualAddress,setManualAddress]=ctx.useState('manualAddress',false),[host,setHost]=ctx.useState('deviceHost','');
  const [computerHost,setComputerHost]=ctx.useState('computerHost',''),[token,setToken]=ctx.useState('deviceToken','');
  const [advanced,setAdvanced]=ctx.useState('advanced',false),[developer,setDeveloper]=ctx.useState('developer',false);
  const [chats,setChats]=ctx.useState('chats',[]),[candidate,setCandidate]=ctx.useState('candidate',null);
@@ -20,6 +20,7 @@ async function Screen(ctx) {
  const [webReturn,setWebReturn]=ctx.useState('webReturn','device'),[qrReady,setQrReady]=ctx.useState('qrReady',false);
  const qrRun=ctx.useRef('qrRun',0),pairRun=ctx.useRef('pairRun',0),operation=ctx.useRef('operation',0);
  const [pairStep,setPairStep]=ctx.useState('pairStep',1);
+ const [hotspotExitAttempt,setHotspotExitAttempt]=ctx.useState('hotspotExitAttempt','');
  const qrController=page==='qr'&&typeof ctx.createWebViewController==='function'?ctx.createWebViewController('ai-doll-pairing-qr'):null;
  async function call(name,params={}) {
   let r=await ctx.callTool('ai_doll_companion:'+name,params);
@@ -45,7 +46,7 @@ async function Screen(ctx) {
   if(s.configured&&withPanel){panel=await call('get_panel');setPanel(panel);s.connection_state=panel.overview?.online?'online':'device_offline';}
   setState(s);setDuration(s.duration_sec||60);setContinuous(!!s.continuous);setWaitText(String(s.response_wait_sec??1));
   if(s.storage_recovery)setMessage(s.storage_recovery);
-  setComputerHost(s.connection?.computer_host||'');if(s.connection?.mode==='phone')setMode('phone');
+  setComputerHost(s.connection?.computer_host||'');
   if(s.connection?.device_host)setHost(s.connection.device_host);
   setPersonaText(panel.persona||'');setReplyPrompt(s.reply_prompt||'');return s;
  }
@@ -89,15 +90,22 @@ async function Screen(ctx) {
   if(r?.cancelled)return;if(!r?.files?.[0]?.path)throw Error('文件选择器未提供可读文件。');
   const saved=await call('setup',{connection_file:r.files[0].path});await refresh();setMessage('连接已保存：'+saved.label+'。请选择原聊天。');
  }
- async function readHotspot(){
+ function openWifiSetup(){
+  setWebReturn('pairing');setWebUrl('http://192.168.4.1/setup?client=operit');setPage('web');
+ }
+ async function readHotspot(openSetup=false){
   const run=++pairRun.current;setMessage('正在读取热点设备、核对身份和联网状态……');
   const candidate=await call('read_hotspot_pairing');if(run!==pairRun.current)return;
-  setPairingDraft(candidate);setPairStep(candidate.step);setPage('pairing');
-  setMessage(candidate.connected_to_home?'已保存 '+candidate.label+' 的家庭地址。现在可切回家庭 Wi-Fi。':'已读取 '+candidate.label+'。请打开配网页，完成后点击上方返回向导。');
+  setPairingDraft(candidate);setPairStep(candidate.step);setHotspotExitAttempt('');
+  if(candidate.step===2&&openSetup){setMessage('');openWifiSetup();return;}
+  setPage('pairing');
+  setMessage(candidate.connected_to_home?'':'娃娃还在联网。可稍等片刻，或返回配网页检查。');
  }
- async function finishPairing(){
-  const run=++pairRun.current;setMessage('正在按家庭地址和固定名称查找设备，核对身份与认证……');
-  const saved=await call('finish_pairing',{candidate_id:pairingDraft.candidate_id});
+ async function finishPairing(exitHotspot=false){
+  const run=++pairRun.current;
+  if(exitHotspot)setHotspotExitAttempt(pairingDraft.candidate_id);
+  setMessage(exitHotspot?'正在退出临时热点，等待手机回连并核对设备……':'正在核对家庭网络中的设备……');
+  const saved=await call('finish_pairing',{candidate_id:pairingDraft.candidate_id,...(exitHotspot?{exit_hotspot:true}:{})});
   if(run!==pairRun.current)return;
   setPairingDraft(null);const current=await refresh(false,false);if(run!==pairRun.current)return;
   setPage('paired');setMessage('已连接 '+saved.label+'。自动同步记录'+(current.sync_paused?'保持暂停':current.auto_sync_enabled?'已开启':'保持关闭')+'；触摸主动回复保持原有选择，首次连接默认关闭。');
@@ -107,7 +115,7 @@ async function Screen(ctx) {
   const run=pairRun.current+1;
   try{await readHotspot();}catch(e){if(run===pairRun.current)setMessage('暂未取得家庭地址。若仍连接娃娃热点，请等待联网或修改网络；若已切回家庭网络，可直接尝试核对。 '+e.message);}
  }
- function resumePairing(){setPairStep(pairingDraft&&!pairingDraft.expired?pairingDraft.step:1);return go('pairing');}
+ function resumePairing(){setMessage('');setPairStep(pairingDraft&&!pairingDraft.expired?pairingDraft.step:1);return go('pairing');}
  async function importCode(code=connectionCode){
   const saved=await call('import_connection_code',{connection_code:code});setConnectionCode('');await refresh(false);setPage('home');
   setMessage('连接已保存：'+saved.label+'。选择原聊天即可陪伴，不需要发送测试消息。');
@@ -134,7 +142,7 @@ async function Screen(ctx) {
  }
  async function touchTest(){setMessage('请现在按压已接入的传感器，正在等待真实输入……');const r=await call('test_sensor');setMessage(r.message);await refresh();}
  if(page==='web')return UI.Column({fillMaxSize:true,spacing:8},[
-  ...(webReturn==='pairing'?[button('返回向导并检查联网',returnFromSetup),back('退出配网，稍后继续','home'),note('第2步 · 先保持连接娃娃热点。联网后点上方返回，保存家庭地址，再切换手机网络。旧固件网页也按此顺序操作。')]:[back('返回 AI Doll 设置',webReturn)]),
+  ...(webReturn==='pairing'?[button('返回向导并检查联网',returnFromSetup),back('退出配网，稍后继续','home')]:[back('返回 AI Doll 设置',webReturn)]),
   UI.WebView({url:webUrl,javaScriptEnabled:true,allowFileAccess:false,allowContentAccess:false,fillMaxWidth:true,weight:1})]);
  if(page==='qr')return UI.Column({fillMaxSize:true,padding:16,spacing:10,background:colors.background},[
   title('读取连接二维码'),note('可拍摄设置页显示的二维码，也可选择本手机保存的二维码图片。'),
@@ -150,8 +158,9 @@ async function Screen(ctx) {
  if(page==='home')content=[
   card('连接与聊天',[
    text(state.configured?'✓ 已保存连接':'请先连接设备或导入电脑／服务器连接'),
-   ...(!state.configured?[button('连接娃娃',resumePairing),button('其他连接方式',()=>go('connection_other'))]:[]),
-   ...(pairingDraft?[button(pairingDraft.expired?'上次设置已过期，重新连接':'继续上次设置 · '+pairingDraft.label,resumePairing)]:[]),
+   ...(pairingDraft?[button(pairingDraft.expired?'上次设置已过期，重新连接':'继续上次设置 · '+pairingDraft.label,resumePairing)]:
+    !state.configured?[button('连接娃娃',resumePairing)]:[]),
+   ...(!state.configured?[button('其他连接方式',()=>go('connection_other'))]:[]),
    ...(state.configured&&['unreachable','device_offline','stale','checking'].includes(state.connection_state)?[note('正在重连已保存的设备；地址变化时会核对固定名称。'),button('重试连接',()=>refresh(false,true)),button('找回设备',resumePairing)]:[]),
    text(state.chat?'回复到：'+state.chat.title:'尚未选择原聊天'),
    ...(!state.chat?[button('选择原聊天',()=>go('chat'))]:[]),
@@ -255,49 +264,58 @@ async function Screen(ctx) {
   ...(candidate?[button('确认绑定：'+candidate.title,async()=>{await call('bind_chat',{chat_id:candidate.id});setChats([]);setCandidate(null);await refresh(false);setMessage('已绑定，可直接回陪伴首页开启；发送诊断为可选。');})]:[]),
   note('确认绑定后即可回陪伴页开启主动回复。发送自检在“测试与帮助”。')
  ])];
- else if(page==='pairing')content=[card('连接娃娃 · 第'+pairStep+'步／共3步',[
-  note('连接热点 → 配置家庭 Wi-Fi → 切回家庭网络完成连接'),
-  ...(pairingDraft?[text('设备：'+pairingDraft.label)]:[]),
-  ...(pairStep===1?[
-   note(pairingDraft?.expired?'上次设置已过期。请重新连接热点读取，现有连接保持。':'首次开机连接娃娃热点；已配网设备在运行中长按 BOOT 约3秒并松开，RST 不动。'),
-   note('到手机系统设置连接娃娃热点，提示没有互联网时选择继续连接，再回到这里。'),
-   button('已连接热点，读取设备',readHotspot)
-  ]:pairStep===2?[
-   note('保持连接娃娃热点，在配网页选择2.4 GHz家庭 Wi-Fi并填写密码。完成后点击上方“返回向导并检查联网”。'),
-   button('打开家庭 Wi-Fi 配网页',async()=>{setWebReturn('pairing');setWebUrl('http://192.168.4.1/setup?client=operit');setPage('web');}),
-   ...(pairingDraft?.hostname?[button('已提前切回家庭网络，尝试核对',finishPairing)]:[])
-  ]:[
-   text('家庭地址已保存：'+(pairingDraft?.home_ip||pairingDraft?.hostname||'')),
-   note('请到手机系统设置切回家庭 Wi-Fi，再返回这里。手机需与娃娃处于互通的网络；访客隔离网络可能无法连接。'),
-   button('检查并完成连接',finishPairing,!!pairingDraft&&!pairingDraft.expired),
-   button('重新连接热点，检查配网',async()=>{setPairStep(1);setMessage('请连接娃娃热点后读取设备。');})
-  ]),
-  note('热点最长10分钟，新配网成功约90秒后关闭。未完成的设置会保存，可稍后继续。'),
-  button('其他连接方式',()=>go('connection_other'))
- ])];
+ else if(page==='pairing'){
+  const canExit=pairingDraft?.can_exit_hotspot&&hotspotExitAttempt!==pairingDraft.candidate_id;
+  const family=pairingDraft?.home_ssid?'「'+pairingDraft.home_ssid+'」':'娃娃所在的家庭 Wi-Fi';
+  const headings=['连接娃娃热点','配置家庭 Wi-Fi','完成连接'];
+  return UI.LazyColumn({key:'ai-doll-pairing',padding:16,spacing:12,fillMaxSize:true,background:colors.background},[
+   card(headings[pairStep-1],[
+    note('连接娃娃 · 第 '+pairStep+' 步／共 3 步'),
+    ...(pairStep>1&&pairingDraft?[text(pairingDraft.label)]:[]),
+    ...(pairStep===1?[
+     note('到手机 Wi-Fi 设置连接娃娃热点。看到「没有互联网」时，选择保持连接。'),
+     note('找不到热点时，长按娃娃 BOOT 约 3 秒后松开。'),
+     button('已连接热点，读取设备',()=>readHotspot(true))
+    ]:pairStep===2?[
+     note('让娃娃连接家里的 2.4 GHz Wi-Fi。看到已联网后，点击配网页上方的「返回向导并检查联网」。'),
+     button('打开家庭 Wi-Fi 配网页',openWifiSetup),
+     ...(pairingDraft?.hostname?[button('已切回家庭 Wi-Fi，检查连接',()=>finishPairing())]:[])
+    ]:[
+     note(canExit?'娃娃已连接 '+family+'。退出临时热点后，手机会尝试自动回连。':
+      (pairingDraft?.hotspot_always_on?'娃娃热点会继续开启。':'')+'请在手机设置切回 '+family+'，再检查连接。'),
+     ...(canExit&&pairingDraft.hotspot_recovery_sec?[note('若 '+pairingDraft.hotspot_recovery_sec+' 秒内还未配对，娃娃会重新开启临时热点。')]:[]),
+     button(canExit?'退出热点并完成连接':'检查并完成连接',()=>finishPairing(!!canExit),!!pairingDraft&&!pairingDraft.expired),
+     ...(!canExit?[button('重新读取娃娃热点',async()=>{setPairStep(1);setMessage('');})]:[])
+    ]),
+    ...(message?[text(message)]:[])
+   ]),
+   ...(pairStep===1?[back('其他连接方式','connection_other')]:[]),
+   back('退出向导，稍后继续','home')
+  ]);
+ }
  else if(page==='paired')content=[card('连接完成',[
   note('可以先查看记录，也可以选择聊天后开启触摸回复。'),
   button('选择聊天，开启触摸回复',()=>go('chat')),button('先查看记录',()=>loadHistory()),button('进入陪伴首页',()=>go('home'))
  ])];
  else if(page==='connection')content=[card('设备与连接',[
-  text(state.connection?.label||'尚未保存连接'),button('连接娃娃／找回设备',resumePairing),
-  ...(pairingDraft?[button('继续上次设置',resumePairing)]:[]),
+  text(state.connection?.label||'尚未保存连接'),
+  button(pairingDraft&&!pairingDraft.expired?'继续上次设置':'连接娃娃／找回设备',resumePairing),
   button('其他连接方式',()=>go('connection_other')),button('设备状态与设置网页',()=>go('device'))
  ])];
  else if(page==='connection_other')content=[card('其他连接方式',[
   button('使用热点配对向导',resumePairing),
-  button('使用服务器／电脑',async()=>setMode('import')),button('仅用安卓手机',async()=>setMode('phone')),
-  ...(mode==='phone'?[
+  button(manualAddress?'收起手动连接':'手动填写设备地址',async()=>setManualAddress(!manualAddress)),
+  ...(manualAddress?[
    UI.TextField({label:'设备家庭 IP',value:host,placeholder:'IP 或设备设置页的固定 .local 名称',singleLine:true,onValueChange:setHost}),
    note('新版固件保存固定的 .local 连接名；家庭 IP 变化后优先按这个名称重连。手机无法解析时仍可填写当前 IP。'),
    button('连接家庭设备',async()=>{const r=await call('setup_device',{host,token:token||undefined});setToken('');await refresh();setMessage('已连接 '+r.label);}),
    button('高级：设备开启了登录保护',async()=>setAdvanced(!advanced)),
    ...(advanced?[UI.TextField({label:'设备页中的MCP令牌',value:token,isPassword:true,singleLine:true,onValueChange:setToken})]:[])
-  ]:[button('导入服务器／电脑连接',pickConnection)]),
+  ]:[]),
   button('导入连接文件',pickConnection),button('拍照／相册读取连接二维码',()=>go('qr')),
   UI.TextField({label:'粘贴连接码或连接 JSON',value:connectionCode,minLines:2,maxLines:4,onValueChange:setConnectionCode}),
   button('核对并导入连接码',()=>importCode(),!!connectionCode.trim()),
-  ...(state.connection?.computer_host&&mode!=='phone'?[
+  ...(state.connection?.computer_host&&!manualAddress?[
    UI.TextField({label:'电脑 IP（电脑重启后可修改）',value:computerHost,singleLine:true,onValueChange:setComputerHost}),
    button('检查并保存电脑 IP',async()=>{const r=await call('update_computer_address',{host:computerHost});await refresh();setMessage(r.message);})
   ]:[]),
@@ -338,7 +356,7 @@ async function Screen(ctx) {
   title('AI Doll'),note((connectionLabels[state.connection_state]||'正在检查连接')+' · '+(source[state.connection?.mode]||'尚未连接')),
   row(['陪伴','设置'].map((name,i)=>UI.Button({text:name,enabled:!busy,onClick:()=>action(()=>go(i?'settings':'home')),weight:1}))),
   button('停止后台任务',stopTasks),
-  ...(!['home','settings'].includes(page)?[back(page==='pairing'?'退出向导，稍后继续':'返回设置',page==='pairing'?'home':'settings')]:[]),
+  ...(!['home','settings'].includes(page)?[back('返回设置','settings')]:[]),
   ...(busy?[note('正在处理，请稍候。操作按钮暂不可用，可返回退出当前步骤。')]:[]),
   ...(message?[text(message)]:[]),...content,
   note('常开依赖Operit后台运行。')

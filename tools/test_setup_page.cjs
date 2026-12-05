@@ -1,76 +1,222 @@
-// Exact source/gzip page; browser and HTTP fixtures do not represent a real iPhone.
-const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
-const {source}=require('./firmware_test_assets.cjs'),root=path.resolve(__dirname,'..');
-(async()=>{
- const executable=[chromium.executablePath(),'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
- const browser=await chromium.launch({headless:true,executablePath:executable});
- try{
-  for(const colorScheme of ['light','dark']){
-   const page=await browser.newPage({viewport:{width:390,height:844},colorScheme}),errors=[],calls=[];
-   let online=false,unreachable=false;const token='test_setup_pairing_credential';
-   page.on('pageerror',e=>errors.push(e.message));
-   await page.route('http://192.168.4.1/**',async route=>{
-    const request=route.request(),p=new URL(request.url()).pathname;
-    if(p==='/wifi-feedback.js')return route.fulfill({contentType:'application/javascript',body:source('wifi_feedback')});
-    if(p==='/setup')return route.fulfill({contentType:'text/html',body:source('setup_page')});
-    calls.push({p,headers:request.headers(),body:request.postData()});
-    if(unreachable)return route.abort('failed');
-    let data;
-    if(p==='/api/identity'){assert.equal(request.headers()['x-setup-token']||'','');data={device_id:'fixture-device'};}
-    else if(p==='/api/setup')data={token,enabled:true};
-    else {assert.equal(request.headers()['x-setup-token'],token);
-     if(p==='/api/status')data={device_id:'fixture-device',device_name:'测试娃娃',hostname:'ai-doll-001122334455.local',wifi_connected:online,ip:online?'192.168.1.50':'0.0.0.0',ssid:'home',network_mode:'CONNECTING'};
-     else if(p==='/api/scan')data={scanning:false,networks:[{ssid:'home',rssi:-50},{ssid:'<img src=x onerror=alert(1)>',rssi:-60}]};
-     else if(p==='/api/wifi'){const args=JSON.parse(request.postData());assert.equal(args.ssid,'home');assert.equal(args.password,'password123');online=true;data={ok:true};}
-     else throw Error('Unexpected API '+p);
+// Render the source or firmware gzip against local API fixtures.
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {source} = require('./firmware_test_assets.cjs');
+const output = path.resolve(__dirname, '../build/gen1-wifi-redesign');
+const hotspot = 'http://192.168.4.1', lan = 'http://192.168.1.50';
+const token = 'test_setup_pairing_credential', device = 'demo-doll', hostname = 'ai-doll-001122334455.local';
+const wifi = 'Home-2.4G';
+
+async function mount(page, {deviceId = device, online = false} = {}) {
+  const errors = [], calls = [];
+  const state = {online, unreachable: false, apOpen: true, closeError: false, keepOpen: false, temporaryRemaining: 90};
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/http:\/\/(?:192\.168\.4\.1|192\.168\.1\.50)\//, async route => {
+    const req = route.request(), p = new URL(req.url()).pathname;
+    if (p === '/setup') return route.fulfill({contentType: 'text/html', body: source('setup_page')});
+    if (p === '/settings') return route.fulfill({contentType: 'text/html', body: '<title>Device settings fixture</title>'});
+    if (p === '/wifi-feedback.js') return route.fulfill({contentType: 'application/javascript', body: source('wifi_feedback')});
+    calls.push({p, auth: req.headers()['x-setup-token'], host: new URL(req.url()).origin});
+    if (state.unreachable) return route.abort('failed');
+    if (p === '/api/identity') return route.fulfill({json: {device_id: deviceId}});
+    if (p === '/api/setup') return route.fulfill({json: {token, enabled: true}});
+    assert.equal(req.headers()['x-setup-token'], token);
+    if (p === '/api/status') return route.fulfill({json: {
+      device_id: deviceId, device_name: '演示娃娃', hostname,
+      wifi_connected: state.online, ip: state.online ? '192.168.1.50' : '0.0.0.0', ssid: wifi, config_ap_open: state.apOpen,
+      setup_hotspot_always_on: state.keepOpen, setup_remaining_sec: state.temporaryRemaining
+    }});
+    if (p === '/api/scan') return route.fulfill({json: {scanning: false, networks: [
+      {ssid: wifi, secure: true}, {ssid: '<img src=x onerror=alert(1)>', secure: false}
+    ]}});
+    if (p === '/api/wifi') {
+      assert.deepEqual(req.postDataJSON(), {ssid: wifi, password: 'password123'});
+      return route.fulfill({json: {ok: true}});
     }
-    return route.fulfill({json:data});
-   });
-   await page.goto('http://192.168.4.1/setup');await page.waitForFunction(()=>!document.getElementById('scan').disabled);
-   const entry=await page.inputValue('#entry');assert.ok(entry.startsWith('http://ai-doll-001122334455.local/setup#'));
-   assert.ok(entry.includes(token));assert.ok(entry.includes('device_id=fixture-device'));
-   assert.equal(await page.locator('#openDevice').isVisible(),false);
-   await page.click('#scan');await page.selectOption('#networks','home');assert.equal(await page.inputValue('#ssid'),'home');
-   await page.fill('#password','123');await page.click('#join');assert.match(await page.textContent('#joinResult'),/至少8/);assert.equal(calls.filter(c=>c.p==='/api/wifi').length,0);
-   await page.fill('#password','password123');await page.click('#join');await page.evaluate(()=>refresh());
-   await page.waitForFunction(()=>document.getElementById('familyIP').textContent.includes('192.168.1.50'));
-   assert.equal(await page.inputValue('#password'),'');assert.equal(calls.filter(c=>c.p==='/api/wifi').length,1);
-   assert.equal(await page.locator('#openDevice').getAttribute('href'),entry);
-   assert.ok((await page.locator('#advanced').getAttribute('href')).includes('/settings#setup_token='));
-   await page.click('#copyEntry');assert.match(await page.textContent('#copyNote'),/已复制|已选中/);
-   unreachable=true;await page.evaluate(()=>refresh());assert.equal(await page.inputValue('#entry'),entry);assert.match(await page.textContent('#error'),/保存的设备入口/);assert.match(await page.textContent('#connection'),/上次确认/);
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-   assert.deepEqual(errors,[]);assert.ok(calls.every(c=>!c.p.includes('tool')),'onboarding never fetches hardware/configuration tools');
-   unreachable=false;await page.evaluate(()=>refresh());await page.locator('#entry').evaluate(e=>{e.blur();e.scrollLeft=0;});
-   await page.screenshot({path:path.join(root,'build/firmware-network/setup-'+colorScheme+'.png'),fullPage:true});
-   await page.goto('http://192.168.4.1/setup?client=operit');
-   await page.waitForFunction(()=>document.getElementById('operitHint').textContent.includes('设备已联网'));
-   assert.equal(await page.locator('#browserEntry').isVisible(),false,'embedded mode hides browser hand-off controls');
-   assert.match(await page.textContent('#operitHint'),/尚未完成配对/);
-   assert.equal(calls.filter(c=>c.p==='/api/wifi').length,1,'changing presentation never saves Wi-Fi again');
-   unreachable=true;await page.evaluate(()=>refresh());
-   assert.match(await page.textContent('#error'),/返回向导/,'embedded network loss never asks for a hidden browser entry');
-   assert.match(await page.textContent('#operitHint'),/尝试核对/);unreachable=false;await page.evaluate(()=>refresh());
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-   await page.screenshot({path:path.join(root,'build/firmware-network/setup-operit-'+colorScheme+'.png'),fullPage:true});await page.close();
+    if (p === '/api/hotspot') {
+      assert.equal(new URL(req.url()).origin, hotspot);
+      const data = req.postDataJSON();
+      calls.at(-1).body = data;
+      if (data.action === 'always_on') {
+        assert.equal(typeof data.enabled, 'boolean');
+        state.keepOpen = data.enabled;
+        const response = {ok: true, setup_hotspot_always_on: state.keepOpen, config_ap_open: state.apOpen,
+          setup_remaining_sec: state.temporaryRemaining};
+        if (!state.keepOpen && !state.temporaryRemaining) state.apOpen = false;
+        return route.fulfill({json: response});
+      }
+      assert.deepEqual(data, {action: 'close', after_wifi: true});
+      if (!state.online || state.closeError || state.keepOpen) return route.fulfill({status: 409, json: {error: '热点仍开启'}});
+      state.apOpen = false;
+      return route.fulfill({json: {ok: true}});
+    }
+    throw Error('Unexpected API ' + p);
+  });
+  return {state, calls, errors};
+}
+
+async function step(page, stage, pane) {
+  assert.equal(await page.locator('[aria-current=step]').textContent(), stage);
+  assert.equal(await page.locator('main section:visible').count(), 1);
+  assert.equal(await page.locator('#' + pane).isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+}
+
+async function shot(page, name) {
+  await page.evaluate(() => document.activeElement.blur());
+  await page.screenshot({path: path.join(output, name + '.png'), fullPage: true, animations: 'disabled'});
+}
+
+(async () => {
+  const executablePath = [chromium.executablePath(), 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+  const browser = await chromium.launch({headless: true, executablePath});
+  fs.mkdirSync(output, {recursive: true});
+  try {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 2,
+        locale: 'zh-CN', colorScheme, reducedMotion: 'reduce', isMobile: true, hasTouch: true});
+      const {state, calls, errors} = await mount(page);
+      await page.goto(hotspot + '/setup');
+      await page.waitForFunction(() => document.querySelector('#networks').options.length === 3);
+      await step(page, '1. 选网络', 'choose');
+      assert.equal(await page.locator('#passwordField').isVisible(), false);
+      assert.equal(await page.locator('#join').isDisabled(), true);
+      assert.equal(await page.locator('img').count(), 0);
+      await shot(page, '01-选网络-' + colorScheme);
+      await page.selectOption('#networks', wifi);
+      await shot(page, '02-填写密码-' + colorScheme);
+      await page.click('#join');
+      assert.match(await page.textContent('#formError'), /请输入此网络/);
+      await page.fill('#password', 'short');
+      await page.click('#join');
+      assert.match(await page.textContent('#formError'), /至少8/);
+      assert.equal(calls.filter(call => call.p === '/api/wifi').length, 0);
+      await page.fill('#password', 'password123');
+      await page.click('#join');
+      await page.waitForFunction(() => document.querySelector('#joinResult').textContent.includes('正在尝试'));
+      await step(page, '2. 连接', 'connecting');
+      assert.equal(await page.locator('#checkWifi').isVisible(), false);
+      await shot(page, '03-正在连接-' + colorScheme);
+      state.online = true;
+      await page.evaluate(() => refresh());
+      await page.locator('#finishWifi').waitFor();
+      await step(page, '3. 完成', 'complete');
+      assert.match(await page.textContent('#nextHint'), /回到已保存的 Wi-Fi/);
+      assert.equal(await page.locator('#openDevice').isVisible(), false);
+      assert.equal(calls.filter(call => call.p === '/api/hotspot').length, 0);
+      assert.equal(await page.locator('#changeWifi').isVisible(), false);
+      assert.equal(await page.inputValue('#password'), '');
+      const url = new URL(await page.getAttribute('#openDevice', 'href'));
+      assert.equal(url.origin, lan);
+      assert.equal(url.pathname, '/setup');
+      assert.equal(url.searchParams.get('next'), 'settings');
+      assert.equal(new URLSearchParams(url.hash.slice(1)).get('device_id'), device);
+      await shot(page, '04-联网成功-' + colorScheme);
+      state.unreachable = true;
+      await page.evaluate(() => refresh());
+      await step(page, '3. 完成', 'complete');
+      assert.equal(await page.locator('#finishWifi').isVisible(), false);
+      assert.equal(await page.locator('#openDevice').isVisible(), true);
+      assert.equal(await page.getAttribute('#openDevice', 'href'), url.href);
+      assert.equal(await page.locator('#changeWifi').isVisible(), false);
+      state.unreachable = false;
+      await page.evaluate(() => refresh());
+      state.closeError = true;
+      await page.click('#finishWifi');
+      await page.locator('#exitError').filter({hasText: '暂未确认热点关闭'}).waitFor();
+      assert.equal(state.apOpen, true);
+      state.closeError = false;
+      await page.click('#finishWifi');
+      await page.locator('#openDevice').waitFor();
+      assert.equal(state.apOpen, false);
+      assert.equal(await page.locator('#finishWifi').isVisible(), false);
+      assert.match(await page.textContent('#nextHint'), /若未切回/);
+      assert.equal(calls.filter(call => call.p === '/api/hotspot').length, 2);
+      await shot(page, '07-退出热点后-' + colorScheme);
+      await page.locator('#entryOptions > summary').click();
+      assert.match(await page.getAttribute('#openFixed', 'href'), new RegExp(hostname));
+      assert.equal(await page.inputValue('#entry'), await page.getAttribute('#openFixed', 'href'));
+      await page.click('#copyEntry');
+      assert.match(await page.textContent('#copyNote'), /已复制|长按复制/);
+      await page.click('#openDevice');
+      await page.waitForURL(lan + '/settings#setup_token=' + token);
+      const lanCalls = calls.filter(call => call.host === lan);
+      assert.equal(lanCalls[0].p, '/api/identity');
+      assert.equal(lanCalls[0].auth || '', '');
+      assert.equal(lanCalls[1].p, '/api/setup');
+      assert.equal(lanCalls[1].auth, token);
+      await page.goto(lan + '/setup');
+      await page.locator('#openDevice').waitFor();
+      assert.equal(await page.getAttribute('#openDevice', 'href'), '/settings#setup_token=' + token);
+      assert.equal(await page.locator('#finishWifi').isVisible(), false);
+      assert.equal(await page.locator('#changeWifi').isVisible(), true);
+      assert.doesNotMatch(await page.textContent('#nextHint'), /切回/);
+      assert.equal(calls.filter(call => call.p === '/api/wifi').length, 1);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+
+    const operit = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, locale: 'zh-CN'});
+    const {state, calls, errors} = await mount(operit);
+    await operit.goto(hotspot + '/setup?client=operit');
+    await operit.waitForFunction(() => !document.querySelector('#networks').disabled);
+    assert.equal(await operit.locator('#advanced').isVisible(), false);
+    state.online = true;
+    await operit.evaluate(() => refresh());
+    await operit.locator('#complete').waitFor();
+    await step(operit, '3. 完成', 'complete');
+    assert.match(await operit.textContent('#nextHint'), /返回向导并检查联网/);
+    for (const id of ['finishWifi', 'openDevice', 'entryOptions', 'changeWifi']) assert.equal(await operit.locator('#' + id).isVisible(), false);
+    assert.equal(calls.filter(call => call.p === '/api/wifi').length, 0);
+    assert.equal(calls.filter(call => call.p === '/api/hotspot').length, 0);
+    await shot(operit, '05-Operit联网成功');
+    await operit.setViewportSize({width: 320, height: 600});
+    await step(operit, '3. 完成', 'complete');
+    assert.deepEqual(errors, []);
+    await operit.close();
+
+    const mismatch = await browser.newPage();
+    const wrong = await mount(mismatch, {deviceId: 'another-device', online: true});
+    await mismatch.goto(lan + '/setup?next=settings#setup_token=' + token + '&device_id=' + device);
+    await mismatch.locator('#problem').waitFor();
+    assert.match(await mismatch.textContent('#loadError'), /对应另一台设备/);
+    await mismatch.click('#reload');
+    await mismatch.locator('#problem').waitFor();
+    assert.deepEqual(wrong.calls.map(call => [call.p, call.auth || '']), [['/api/identity', ''], ['/api/identity', '']]);
+    assert.deepEqual(wrong.errors, []);
+    await mismatch.close();
+
+    const persistent = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 2,
+      locale: 'zh-CN', reducedMotion: 'reduce', isMobile: true, hasTouch: true});
+    const keep = await mount(persistent);
+    await persistent.goto(hotspot + '/setup');
+    const keepToggle = persistent.getByRole('switch', {name: '热点常开'});
+    await keepToggle.waitFor();
+    assert.equal(await keepToggle.isChecked(), false);
+    await keepToggle.check();
+    await persistent.waitForFunction(() => !document.querySelector('#keepHotspot').disabled);
+    assert.equal(keep.state.keepOpen, true);
+    await persistent.reload();
+    await keepToggle.waitFor();
+    assert.equal(await keepToggle.isChecked(), true);
+    await shot(persistent, '08-首页热点常开');
+    keep.state.online = true;
+    await persistent.evaluate(() => refresh());
+    await persistent.locator('#openDevice').waitFor();
+    assert.equal(await persistent.locator('#finishWifi').isVisible(), false);
+    assert.equal(await persistent.getAttribute('#openDevice', 'href'), '/settings#setup_token=' + token);
+    assert.match(await persistent.textContent('#nextHint'), /热点会继续开启/);
+    await shot(persistent, '09-常开联网成功');
+    await keepToggle.uncheck();
+    await persistent.locator('#finishWifi').waitFor();
+    assert.deepEqual(keep.calls.filter(call => call.p === '/api/hotspot').map(call => call.body),
+      [{action: 'always_on', enabled: true}, {action: 'always_on', enabled: false}]);
+    assert.deepEqual(keep.errors, []);
+    await persistent.close();
+  } finally {
+    await browser.close();
   }
-  // Verify identity before the browser presents a saved pairing credential.
-  for(const mismatch of [true,false]){
-   const page=await browser.newPage();const sent=[];
-   await page.route('http://192.168.1.51/**',async route=>{
-    const p=new URL(route.request().url()).pathname;
-    if(p==='/wifi-feedback.js')return route.fulfill({contentType:'application/javascript',body:source('wifi_feedback')});
-    if(p==='/setup')return route.fulfill({contentType:'text/html',body:source('setup_page')});
-    sent.push({p,token:route.request().headers()['x-setup-token']});
-    if(p==='/api/identity')return route.fulfill({json:{device_id:mismatch?'other-device':'saved-device'}});
-    return route.fulfill({status:401,json:{error:'unauthorized'}});
-   });
-   await page.goto('http://192.168.1.51/setup#setup_token=saved-credential&device_id=saved-device');
-   await page.waitForFunction(()=>document.getElementById('error').textContent.length>0);
-   assert.match(await page.textContent('#error'),mismatch?/身份/:/访问权限/);
-   assert.equal(sent[0].token||'','');if(mismatch)assert.equal(sent.length,1);
-   assert.equal(await page.locator('#join').isDisabled(),true);await page.close();
-  }
-  console.log('PASS setup page: mobile light/dark, scan/save/progress, stable paired entry, identity mismatch, auth failure and switching-network retention.');
- }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+  console.log('PASS setup: forward flow, hotspot exit and persistence, identity check, reload, Operit and light/dark.');
+})().catch(error => {console.error(error); process.exitCode = 1;});
+

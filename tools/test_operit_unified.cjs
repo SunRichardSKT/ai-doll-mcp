@@ -132,7 +132,7 @@ const {fixture}=require('./operit_test_host.cjs');
   state.page='connection_other';nodes.length=0;await ui.default(ctx);
   assert.ok(nodes.some(x=>x.type==='TextField'&&x.props.label==='电脑 IP（电脑重启后可修改）'));
   f.disk.set('/import.json',JSON.stringify(f.connection));
-  await nodes.find(x=>x.type==='Button'&&x.props.text==='导入服务器／电脑连接').props.onClick();
+  await nodes.find(x=>x.type==='Button'&&x.props.text==='导入连接文件').props.onClick();
   assert.ok(state.message.includes('连接已保存'),'actual documented files[] picker result');
   const migrated=fixture();await migrated.prepare();
   const old={schema:1,chat_id:'chat-1',mcp_url:migrated.connection.mcp_url,pending:{phase:'sending',receipt_id:'old-receipt'},session_id:null};

@@ -128,7 +128,7 @@ async function test(ui) {
   assert.equal(good.f.cfg().binding,binding);
   assert.ok(good.bundle.state.message.includes('聊天绑定与发送记录保留'));
   tree=await good.context.exports.default(good.bundle.ctx);
-  await good.bundle.invokeAction(find(tree,'仅用安卓手机').props.onClick.__actionId);
+  await good.bundle.invokeAction(find(tree,'手动填写设备地址').props.onClick.__actionId);
   tree=await good.context.exports.default(good.bundle.ctx);
   const field=findField(tree,'设备家庭 IP');
   assert.equal(field.props.label,'设备家庭 IP');

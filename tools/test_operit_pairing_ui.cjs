@@ -21,11 +21,37 @@ function basicContext(context){
  let homeIP='0.0.0.0';
  const id='fixture-ui-pairing-device',token='fixture_ui_pairing_token_225';
  const f=fixture({realTime:true,tool:async name=>name==='doll_get_status'?{device_id:id,device_name:'同手机娃娃',hostname:'ai-doll-000000000002.local',ip:homeIP,boot_id:'fixture-boot',event_cursor:0,
+  ssid:'Home-2.4G',config_ap_open:true,setup_window_supported:true,setup_hotspot_always_on:false,
+  setup_pairing_handoff_sec:30,
   remote_server:{enabled:false}}:name==='get_channel_config'?{channels:[]}:name==='read_channel_values'?{values:[]}:{ok:true}});
  if(!f.tools.Files.list)f.tools.Files.list=async()=>({entries:[]});
  const http=f.tools.Net.http;
- f.tools.Net.http=async p=>p.method==='GET'?{statusCode:200,content:JSON.stringify(p.url.endsWith('/api/setup')?{enabled:true,token}:
-  {device_id:id,hostname:'ai-doll-000000000002.local',ip:homeIP})}:http(p);
+ let exits=0,homeProbes=0,confirmations=0,handoffId;
+ f.tools.Net.http=async p=>{
+  if(p.url==='http://192.168.4.1/api/hotspot'){
+   const request=JSON.parse(p.body);handoffId=request.handoff_id;
+   assert.match(handoffId,/^[a-z0-9_]+$/);
+   assert.deepEqual(request,{action:'close',after_wifi:true,handoff_id:handoffId});
+   assert.equal(p.headers['X-Setup-Token'],token);
+   const draft=JSON.parse(f.disk.get('/managed/pairing_draft.json'));
+   assert.equal(draft.home_ip,homeIP,'home address saved before hotspot exit');
+   assert.equal(draft.handoff_id,handoffId,'handoff survives the loss of the AP acknowledgment');
+   exits++;return {statusCode:200,content:'{"ok":true}'};
+  }
+  if(p.url==='http://192.168.1.26/api/pairing/confirm'){
+   assert.deepEqual(JSON.parse(p.body),{handoff_id:handoffId});
+   assert.equal(p.headers['X-Setup-Token'],token);
+   assert.equal(f.cfg().connection.device_id,id,'confirmation happens after committing the pairing');
+   if(++confirmations===1)throw Error('confirmation transport timeout');
+   return {statusCode:200,content:'{"confirmed":true}'};
+  }
+  if(p.method==='GET'){
+   if(!p.url.startsWith('http://192.168.4.1/')&&exits===1&&homeProbes++<2)throw Error('Android is reconnecting');
+   return {statusCode:200,content:JSON.stringify(p.url.endsWith('/api/setup')?{enabled:true,token}:
+    {device_id:id,hostname:'ai-doll-000000000002.local',ip:homeIP})};
+  }
+  return http(p);
+ };
  const returned=[],pickers=[];let picked={cancelled:true},pendingPicker=null,readerState={state:'ready'},reads=0,replyCode=null;
  const qr=f.load(path.join(root,'clients/operit/core/qr.js')),qrModule={...qr,html:()=>require('../clients/operit/core/qr.js').html({
   decoder:fs.readFileSync(path.join(root,'clients/operit/vendor/jsQR.js'),'utf8'),generator:fs.readFileSync(path.join(root,'clients/operit/vendor/qrcodegen.js'),'utf8')})};
@@ -61,18 +87,20 @@ function basicContext(context){
  await bundle.invokeAction(find(tree,'已连接热点，读取设备').props.onClick.__actionId);
  tree=await context.exports.default(bundle.ctx);
  assert.equal(f.cfg().connection,null,'hotspot draft leaves the current connection unchanged');
+ assert.ok(tree.children.some(node=>node.type==='WebView'&&node.props.url==='http://192.168.4.1/setup?client=operit'),
+  'unconfigured devices go straight to the Wi-Fi page');
  assert.equal(JSON.stringify(returned.find(x=>x.name.endsWith('read_hotspot_pairing')).result).includes(token),false);
  const reopened=upstream>=0?context.OperitComposeDslRuntime.createContext({packageName:'org.ai_doll.companion'}):basicContext(context);
  await context.exports.default(reopened.ctx);let resumed=await context.exports.default(reopened.ctx);
  assert.ok(find(resumed,'继续上次设置 · 同手机娃娃'),'a new page instance offers persisted progress');
  await reopened.invokeAction(find(resumed,'继续上次设置 · 同手机娃娃').props.onClick.__actionId);
  resumed=await context.exports.default(reopened.ctx);assert.ok(find(resumed,'打开家庭 Wi-Fi 配网页'));
- await bundle.invokeAction(find(tree,'打开家庭 Wi-Fi 配网页').props.onClick.__actionId);
- tree=await context.exports.default(bundle.ctx);assert.ok(find(tree,'返回向导并检查联网'));
+ assert.ok(find(tree,'返回向导并检查联网'));
  homeIP='192.168.1.26';
  await bundle.invokeAction(find(tree,'返回向导并检查联网').props.onClick.__actionId);
  tree=await context.exports.default(bundle.ctx);
- await bundle.invokeAction(find(tree,'检查并完成连接').props.onClick.__actionId);
+ await bundle.invokeAction(find(tree,'退出热点并完成连接').props.onClick.__actionId);
+ assert.equal(exits,1);assert.equal(confirmations,2);assert.ok(homeProbes>=3,'waits for phone to return to the family network');
  assert.equal(f.cfg().connection.device_id,id);assert.equal(f.cfg().auto_sync_enabled,true);
  assert.equal(f.cfg().chat,null,'pairing does not create a different chat');assert.equal(f.messages.length,0);
  tree=await context.exports.default(bundle.ctx);assert.ok(find(tree,'先查看记录'));

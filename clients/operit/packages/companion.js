@@ -2,7 +2,7 @@
 {
   "name": "ai_doll_companion",
   "enabledByDefault": true,
-  "version": "0.1.5",
+  "version": "0.1.8",
   "description": "AI Doll 统一入口。配置与启动请使用工具箱的 AI Doll 面板；不从目标聊天递归等待或发送。",
   "category": "NETWORK",
   "tools": [
@@ -112,13 +112,19 @@
     },
     {
       "name": "finish_pairing",
-      "description": "切回家庭网络后核对热点草稿并提交连接。",
+      "description": "在家庭网络核对热点草稿并提交连接。用户选择退出热点时，可先关闭设备临时热点。",
       "parameters": [
         {
           "name": "candidate_id",
           "type": "string",
           "required": true,
           "description": "热点读取返回的草稿编号"
+        },
+        {
+          "name": "exit_hotspot",
+          "type": "boolean",
+          "required": false,
+          "description": "用户明确选择退出临时热点后设为 true"
         }
       ]
     },
@@ -390,7 +396,7 @@ async function status(p={}) {
     display_verified:false,storage_managed:true};
 }
 function wantsSync(cfg){return !!(cfg.connection?.kind==='ai-doll-device-connection'&&cfg.auto_sync_enabled&&!cfg.sync_paused&&!cfg.sync_identity_changed);}
-async function commitConnection(connection){
+async function commitConnection(connection,onSaved){
   let cfg=await store.config();const same=store.sameConnection(cfg.connection,connection),recovering=!!cfg.recovery_required,changes={};
   if(cfg.recovery_required){cfg.installation=store.id();delete cfg.recovery_required;cfg.storage_recovery='连接已重新核对；请选择原聊天后再开启，原归档文件保留。';}
   if(!same){await refreshJob();await store.noRunningJob();if(cfg.continuous_enabled)throw Error('请先停止当前陪伴再更换设备。');}
@@ -406,6 +412,7 @@ async function commitConnection(connection){
       continuous_enabled:false,auto_sync_enabled:cfg.auto_sync_enabled,sync_paused:false});
     cfg=await store.updateConfig(changes,cfg.control_generation||0);
   }
+  if(onSaved)await onSaved(connection);
   let syncScheduled=false,syncError=null;
   if(wantsSync(cfg)){
     const active=await refreshJob();
@@ -429,7 +436,9 @@ async function setup(p) {
 async function read_hotspot_pairing(){return await require('../core/pairing.js').readHotspot();}
 async function finish_pairing(p){
   const cfg=await store.config(),pairing=require('../core/pairing.js');
-  const result=await commitConnection(await pairing.finish({candidate_id:p.candidate_id},cfg.connection));
+  const connection=await pairing.finish({candidate_id:p.candidate_id,exit_hotspot:p.exit_hotspot===true},cfg.connection);
+  if((await pairing.pending())?.candidate_id!==p.candidate_id)throw Error('配对草稿已更新，请回到向导核对当前设备。');
+  const result=await commitConnection(connection,saved=>pairing.confirmPairing(p.candidate_id,saved));
   await pairing.complete(p.candidate_id);return result;
 }
 async function import_connection_code(p){return await setup({connection_json:p.connection_code});}

@@ -17,7 +17,7 @@ async function devices(){
   for(const device of result.devices){
     const row=document.createElement('div');row.className='device';
     const info=document.createElement('div'),name=document.createElement('strong'),state=document.createElement('div'),link=document.createElement('a');
-    name.textContent=device.label;state.className='muted';state.textContent=(device.online?'在线':'等待设备上传')+(device.hardware_id?' · '+device.hardware_id:'');
+    name.textContent=device.label;state.className='muted';state.textContent=(device.online?'在线':device.last_sync?'离线':'等待首次上传')+(device.hardware_id?' · '+device.hardware_id:'');
     link.href='/d/'+encodeURIComponent(device.id)+'/companion';link.textContent='通道、模拟、历史与人设 →';
     info.append(name,state,link);row.append(info);
     if(device.mcp_url){
@@ -56,7 +56,7 @@ async function devices(){
           client.value==='claude'?'在 Claude 连接器设置中添加自定义远程连接，粘贴上方完整地址，选择无需登录，在聊天中启用。此连接由 Claude 云端发起。':
           client.value==='claude_code'?'Claude Code（CLI）：复制下方配置，保存为 AI_Doll_Claude_Code.json，在保存目录运行 claude --mcp-config ./AI_Doll_Claude_Code.json，然后用 /mcp 查看 ai_doll。连接由运行 CLI 的电脑发起；局域网 HTTP 需在同一网络，公网使用 HTTPS。配置包含私密地址，请自行保管。':
           client.value==='deepseek'?'DeepSeek DSH：在当前 profile 的 MCP 设置添加 ai_doll，transport 选 streamable-http，url 填上方完整私密地址。亦可将原生 dsh-mcp-client 条目合并到 cordis.patch.yml。':
-            client.value==='gemini_app'?'在 Gemini 网页 Settings → Connected Apps → Custom apps 添加上方公网 HTTPS MCP 地址，连接后用 @ 选择应用，手机 App 也可使用。当前需美国地区、18岁以上个人账号、英文界面和开启 Keep Activity。没有入口可用 Gemini CLI；开发者可按官方 Gemini Apps Developer Mode 指南添加。':
+            client.value==='gemini_app'?'在 Gemini 网页 Settings → Connected Apps → Custom apps 添加上方公网 HTTPS MCP 地址，连接后用 @ 选择应用，手机 App 也可使用。当前需美国地区、18岁以上个人账号、英文界面和开启 History。没有入口可用 Gemini CLI；开发者可按官方 Gemini Apps Developer Mode 指南添加。':
             client.value==='gemini'?'Gemini CLI：在 .gemini/settings.json 的 mcpServers 添加 ai_doll，httpUrl 填上方完整地址；重开 CLI，用 /mcp 检查连接。':
           client.value==='operit'?'下载工具包和此设备的连接文件，在手机导入，再选择聊天；自动同步与主动回复分别控制。':
           client.value==='other'?'支持远程 MCP 的客户端使用完整地址；Claude 桌面版本机连接可从 Windows 管理中心生成配置。':'选择应用后显示接入步骤。';
