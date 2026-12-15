@@ -228,6 +228,7 @@ DOCS = (
     'README.md',
     'TROUBLESHOOTING.md',
     'ai/AI_GUIDE.md',
+    'ai/gen1.json',
     'daily/CALIBRATION_AND_DAILY_MODE.md',
     'daily/DIGITAL_TEMPERATURE.md',
     'daily/HISTORY_MANAGEMENT.md',
@@ -279,7 +280,7 @@ PCB_FILES = (
 )
 PCB_PACKAGE = f'AI_Doll_PCB_v{VERSION}.zip'
 CODE_README = (ROOT/'README.md').read_bytes().decode('utf-8')
-PCB_README = f'# AI Doll PCB · 内测{VERSION}版\n\n第一代最终版为34.29 × 44.45 mm双层C3八路锁扣插座板。下方保留早期已制带线板资料，按实物区分。\n\n- [主板与采购说明](hardware/gen1/pcb/README.md)\n- [早期已制带线板工程](hardware/gen1/pcb/AI_Doll_V2_丝印镜像修正_20261016.epro2)\n- [采购BOM](hardware/gen1/pcb/AI_Doll_V2_标准化采购BOM_20261003.csv)\n- [板外器件与测试点](hardware/gen1/pcb/AI_Doll_V2_板外器件与测试点_20261003.csv)\n- [在用制造资料](hardware/gen1/pcb/ordered-gerber-20260920/已下单PCB封装核对.md)\n- [第一代最终版锁扣插座板](hardware/gen1/pcb/candidates/c3-socket-20261105/README.md)\n\nJ9要求5V输入，主板不包含锂电池充电、升压或保护电路。第一代最终版采用后置开关和三针锁扣电源座，配套103450/PH2.0核心电池壳及独立充电板壳；首板先核对实际插头、开关和电池。\n\n[接线教程](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/docs/daily/SENSOR_CHANNELS.md) · [外壳选择](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/hardware/gen1/enclosure/README.md)\n'
+PCB_README = f'# AI Doll PCB · v{VERSION}\n\n第一代最终版为34.29 × 44.45 mm双层C3八路锁扣插座板。下方保留早期已制带线板资料，按实物区分。\n\n- [主板与采购说明](hardware/gen1/pcb/README.md)\n- [早期已制带线板工程](hardware/gen1/pcb/AI_Doll_V2_丝印镜像修正_20261016.epro2)\n- [采购BOM](hardware/gen1/pcb/AI_Doll_V2_标准化采购BOM_20261003.csv)\n- [板外器件与测试点](hardware/gen1/pcb/AI_Doll_V2_板外器件与测试点_20261003.csv)\n- [在用制造资料](hardware/gen1/pcb/ordered-gerber-20260920/已下单PCB封装核对.md)\n- [第一代最终版锁扣插座板](hardware/gen1/pcb/candidates/c3-socket-20261105/README.md)\n\nJ9要求5V输入，主板不包含锂电池充电、升压或保护电路。第一代最终版采用后置开关和三针锁扣电源座，配套103450/PH2.0核心电池壳及独立充电板壳；首板先核对实际插头、开关和电池。\n\n[接线教程](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/docs/daily/SENSOR_CHANNELS.md) · [外壳选择](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/hardware/gen1/enclosure/README.md)\n'
 
 
 def link_unbundled_docs(contents):
@@ -363,7 +364,7 @@ def server_package(delivery, operit_package=None):
     vendor = ROOT/'clients/operit/vendor'
     for asset in ('qrcodegen.js', 'qrcodegen.LICENSE', 'SOURCES.json'):
         contents['clients/operit/vendor/'+asset] = (vendor/asset).read_bytes()
-    for name in ('docs/ai/AI_GUIDE.md', 'docs/reports/VALIDATION.md', 'docs/reports/ONBOARDING_013.md'):
+    for name in ('docs/ai/AI_GUIDE.md', 'docs/ai/gen1.json', 'docs/reports/VALIDATION.md', 'docs/reports/ONBOARDING_013.md'):
         contents[name] = (ROOT/name).read_bytes()
     contents['docs/README.md'] = ('# Linux服务包教程\n\n'
         '[远程部署](integrations/REMOTE_SERVER_SETUP.md) · [Operit免电脑使用](integrations/OPERIT_NO_PC.md) · '
@@ -371,7 +372,7 @@ def server_package(delivery, operit_package=None):
         '[本版说明](../CHANGELOG.md) · [AI使用说明书](ai/AI_GUIDE.md) · [检查记录](reports/VALIDATION.md)\n\n'
         '[完整教程目录](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/docs/README.md)\n').encode()
     contents['README.md'] = ('# AI Doll Linux 服务包\n\n'
-        f'内测{VERSION}版；从解压目录运行安装入口，保留原部署数据。\n\n'
+        f'v{VERSION}；从解压目录运行安装入口，保留原部署数据。\n\n'
         '准备 Ubuntu / Debian 服务器，将域名解析到它，并放行 TCP 80 / 443。\n\n'
         '上传并解压此包，在解压目录运行：\n\n'
         '```bash\nsudo bash Install_Server.sh\n```\n\n'
@@ -450,7 +451,7 @@ def main(include_factory=False):
     server_output = server_package(delivery)
     files = code_files()
     outputs = [package(delivery/f'AI_Doll_Code_v{VERSION}.zip', files, CODE_README, f'doll-bridge-{VERSION}')]
-    firmware_readme = (f'# AI Doll 固件 · 内测{VERSION}\n\n'
+    firmware_readme = (f'# AI Doll 固件 · v{VERSION}\n\n'
                        '第一代 ESP32-C3 配套固件，支持压力、10 kΩ B3950 温度、湿润感应片和干接点。'
                        '在温度端口可添加自定义曲线，湿润片可单独触发。\n\n'
                        '[镜像与地址](firmware/prebuilt/README.md) · [OTA 升级](docs/daily/OTA_UPDATE.md)\n')
@@ -484,7 +485,7 @@ def main(include_factory=False):
         checksums[name] = hashlib.sha256((delivery/name).read_bytes()).hexdigest()
     checksums['Install_Server.sh'] = hashlib.sha256((ROOT/'Install_Server.sh').read_bytes()).hexdigest()
     (delivery/'SHA256SUMS.txt').write_text(''.join(digest+'  '+name+'\n' for name,digest in sorted(checksums.items())), encoding='ascii',newline='\n')
-    readme = (f'# 下载与交付文件\n\n[内测 v{VERSION}](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v{VERSION})\n\n'
+    readme = (f'# 下载与交付文件\n\n[软件 v{VERSION}](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v{VERSION})\n\n'
               '一代固件默认使用 10 kΩ B3950，支持自定义阻温曲线和独立湿润触发。'
               'Windows 和 Linux 包均提供 Claude Code 连接入口。'
               '[端口设置](../docs/daily/SENSOR_CHANNELS.md) · [更新说明](../CHANGELOG.md)\n\n')
@@ -506,9 +507,9 @@ def main(include_factory=False):
     readme += '[Windows 首次安装](../docs/start/AI_INSTALL.md) · [远程部署](../docs/integrations/REMOTE_SERVER_SETUP.md) · [给 AI 的执行指南](../docs/ai/AI_GUIDE.md) · [全部文档](../docs/README.md)\n\n'
     readme += '## 许可\n\n软件 AGPL-3.0-only，硬件 CERN-OHL-S-2.0，第三方资源保留各自声明。具体适用范围见 [项目许可](../LICENSING.md)。\n\n'
     readme += f'## 如何校验发布包\n\n使用本版 Release 附带的固定清单，不混用旧版或 main 的滚动清单。\n\n[DELIVERY_MANIFEST.json](DELIVERY_MANIFEST.json) 与 [SHA256SUMS.txt](SHA256SUMS.txt) 记录哈希；ZIP / TAR 内的 MANIFEST.json 记录逐文件校验，ToolPkg 使用 CHECKSUMS.json。Linux 包另有同目录 `.sha256`。\n\n'
-    readme += 'Linux安装入口位于本版TAR内和Release附件 `Install_Server.sh`；使用同版安装器，保留原目录、项目名与数据卷。大型文件仅放在Releases，源码目录保留下载链接与校验元数据。\n\n'
+    readme += 'Linux安装入口位于本版 TAR 内，解压后运行 `Install_Server.sh`；使用同版安装器，保留原目录、项目名与数据卷。大型文件仅放在Releases，源码目录保留下载链接与校验元数据。\n\n'
     readme += '\n## 交付范围\n\n公共包只包含代码、文档、固件、PCB 和公共模板，不包含个人配对、Wi-Fi、令牌或互动数据库。更新保留自己的 build 数据，远程部署保留数据卷。\n\n'
-    readme += '新板烧录：双击 Flash_ESP32.cmd，可选随包固件、本地项目固件 ZIP 或查询 GitHub 最新正式版，校验后点击一键烧录。日常管理：双击 AI_Doll.cmd。手机连接娃娃热点后，配网页为 http://192.168.4.1/setup，首次热点最长10分钟，新配网成功后约90秒关闭；正常重启不开热点，运行中长按BOOT约3秒重新开启。\n\n'
+    readme += '新板烧录：双击 Flash_ESP32.cmd，可选随包固件、本地项目固件 ZIP 或查询 GitHub 最新正式版，校验后点击一键烧录。日常管理：双击 AI_Doll.cmd。手机连接娃娃热点后，配网页为 http://192.168.4.1/setup，未开启常开时首次热点最长10分钟，新配网成功后最多保留90秒，也可提前退出；关闭常开且已配网时正常重启不开热点，运行中长按BOOT约3秒重新开启。\n\n'
     readme += '每次 USB 烧录产生新内部配对编号；可选择自定义显示名和热点名并保留独立日志；标准烧录保留设置，恢复出厂才清空设备。安装后按实际通道检查采样与聊天接入，检查记录见[验证汇总](../docs/reports/VALIDATION.md)。\n'
     (delivery/'README.md').write_text(readme, encoding='utf-8',newline='\n')
     for item in outputs:

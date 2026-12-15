@@ -1,9 +1,9 @@
 # 抱抱星｜一代产品资料
 
-按成品用户的上手顺序制作，视觉采用奶白、浅蓝、粉色与星星元素。说明书对应配套内测0.1.3软件。
+一代 v0.1.8 请使用[全连接说明书（14 页 PDF）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf) 或[新手操作步骤](新手说明书.md)。
 
 - [产品介绍 PDF](抱抱星_共感娃娃核心_产品介绍.pdf)：2页A5，适合向新用户介绍功能。
-- [新手说明书 PDF](抱抱星_共感娃娃核心_新手说明书.pdf)：6页A5，可在手机查看或打印随产品发出。
+- [旧版新手说明书 PDF](抱抱星_共感娃娃核心_新手说明书.pdf)仅供核对 0.1.3 界面。
 - [产品介绍文字稿](产品介绍.md)、[新手说明书文字稿](新手说明书.md)：便于复制和修改。
 - [外壳主图](assets/core-hero.png)、[外壳正视图](assets/core-front.png)：根据用户实物照片美化的效果图。说明书采用渲染外壳图，并配主控按键定位示意；[原始主板照片](assets/board-reference.jpg)保留作结构参考。
 

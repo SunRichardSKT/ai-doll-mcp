@@ -1,5 +1,7 @@
 # 无线升级固件
 
+一代 v0.1.8 · 使用 [一代 v0.1.8 固件 ZIP](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Firmware_v0.1.8.zip)。升级后从设备状态核对版本、设备 ID、原端口和校准。若仍显示旧版，先查启动确认结果，再决定是否重试。
+
 > 按本页步骤操作即可；无需读完开发者资料。 [全部目录](../README.md)
 
 

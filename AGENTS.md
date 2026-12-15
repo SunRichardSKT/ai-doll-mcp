@@ -1,5 +1,7 @@
 # AI Doll 维护入口
 
+一代 ESP32-C3 · v0.1.8　[AI 操作指南](docs/ai/AI_GUIDE.md) · [机器可读清单](docs/ai/gen1.json) · [新手操作步骤](docs/product/新手说明书.md)
+
 面向人类的教程从 [docs/README.md](docs/README.md)开始。AI 安装、调用和硬件测试规则在 [docs/ai/AI_GUIDE.md](docs/ai/AI_GUIDE.md)。开发、构建与交付见 [docs/developers/DEVELOPER_GUIDE.md](docs/developers/DEVELOPER_GUIDE.md)。
 
 - 根据本次实际文件、进程、工具返回和设备身份继续工作，不把旧报告当作当前状态。

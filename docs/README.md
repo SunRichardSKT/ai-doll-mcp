@@ -1,5 +1,7 @@
 # 使用教程
 
+一代 ESP32-C3 · v0.1.8　[AI 操作指南](ai/AI_GUIDE.md) · [机器可读清单](ai/gen1.json) · [新手操作步骤](product/新手说明书.md)
+
 [第一代核心全连接说明书（PDF，14 页）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf)
 
 让娃娃连接网络、记录触摸，并在聊天中回应。先按使用环境选一条安装路线。
@@ -8,7 +10,7 @@
 
 [项目首页](../README.md) · [下载 v0.1.8 正式版](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [更新说明](../CHANGELOG.md)
 
-成品用户可阅读[图文新手说明书（0.1.3 界面）](product/抱抱星_共感娃娃核心_新手说明书.pdf)，产品介绍和美化图片见[产品资料](product/README.md)。
+历史界面参考 [旧版图文说明书（0.1.3）](product/抱抱星_共感娃娃核心_新手说明书.pdf)，产品介绍和美化图片见[产品资料](product/README.md)。
 
 ## 入门
 

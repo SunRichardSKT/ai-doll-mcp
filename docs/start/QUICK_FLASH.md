@@ -4,7 +4,7 @@
 
 ## 1. 下载并解压
 
-从 [v0.1.5 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5) 下载 **Windows 完整包**，完整解压到固定目录，再打开其中的启动文件。
+从 [v0.1.8 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) 下载 **Windows 完整包**，完整解压到固定目录，再打开其中的启动文件。
 
 ## 2. 接线并打开烧录页面
 
@@ -32,7 +32,7 @@
 
 ## 4. 找到设备设置页
 
-手机连接成功页显示的 Wi-Fi 热点（自定义名称或 `AI-Doll-…`），打开 **http://192.168.4.1/setup**。首次热点最长 10 分钟，新配网成功后约 90 秒关闭。标准升级保留家庭 Wi-Fi 时，设备直接连接家庭网络；需要热点时，在运行中长按 BOOT 约 3 秒再松开，保持 RST 不动。
+手机连接成功页显示的 Wi-Fi 热点（自定义名称或 `AI-Doll-…`），打开 **http://192.168.4.1/setup**。未启用常开时，首次热点最长 10 分钟，新配网成功后最多保留 90 秒，也可点“完成并退出热点”。标准升级保留家庭 Wi-Fi 时，设备直接连接家庭网络；需要热点时，在运行中长按 BOOT 约 3 秒再松开，保持 RST 不动。
 
 手机提示“没有互联网”时，选择继续连接。这个热点用来设置娃娃；电脑的烧录页面和娃娃设置页面是两个地址。切回家庭 Wi-Fi 后，从已配对的 Operit 或电脑管理中心打开设备设置，不再使用 `192.168.4.1`。
 
@@ -64,7 +64,7 @@ python -m pip install -r requirements-flash.txt
 python tools/flash_esp32.py --list-ports
 python tools/flash_esp32.py --port /dev/ttyACM0
 python tools/flash_esp32.py --port /dev/ttyACM0 --name "小樱"
-python tools/flash_esp32.py --images AI_Doll_Firmware_v0.1.5.zip --check
+python tools/flash_esp32.py --images AI_Doll_Firmware_v0.1.8.zip --check
 python tools/flash_esp32.py --latest --check
 ```
 

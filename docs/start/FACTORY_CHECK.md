@@ -2,7 +2,9 @@
 
 [教程目录](../README.md) · [一代硬件](../../hardware/gen1/README.md)
 
-下载 Release 附件 `AI_Doll_Factory_v0.1.5.zip` 并完整解压，在 Windows 双击 **AI_Doll_Factory.exe**。一次连接一块一代 ESP32-C3 主板。实时观察用于按压看变化，定值快检用于检查八路分压、错料和串扰。
+v0.1.8 没有独立工厂包。推荐按下方“维护与打包”从当前源码运行。已有 [v0.1.5 独立检测工具](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.5/AI_Doll_Factory_v0.1.5.zip) 的用户可解压后双击 **AI_Doll_Factory.exe**，另选 [v0.1.8 固件 ZIP](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Firmware_v0.1.8.zip)，核对版本再烧录。
+
+一次连接一块一代 ESP32-C3 主板。实时观察用于按压看变化，定值快检用于检查八路分压、错料和串扰。
 
 ## 出品操作
 
@@ -32,7 +34,7 @@
 
 普通烧录保留配网、端口状态、校准和历史，每次生成新内部设备编号。自定义名称作为显示名与热点名。批量工具的操作记录独立保存，设备身份以本次烧录回读为准。
 
-实时观察需要固件提供 `factory_sample_revision=1`。定值快检还需要 `factory_sample_millivolts=true`，随包 0.1.5 固件已支持。窗口显示所选固件支持的模式，实时观察仍可使用兼容的旧固件。
+实时观察需要固件提供 `factory_sample_revision=1`。定值快检还需要 `factory_sample_millivolts=true`，以本次所选镜像和设备回读为准。窗口显示所选固件支持的模式，实时观察仍可使用兼容的旧固件。
 
 随包固件具有一代日常功能和 USB 八路采样入口。该入口直接读物理 MUX 口，日常关闭的通道也可查看；日常使用按已保存的端口配置运行，新板默认只启用 CH0。实际装了其他通道时，应按接线设为“已接入”。
 
@@ -50,6 +52,6 @@
 
 复制程序时保留整个文件夹。根目录入口为 `AI_Doll_Factory.exe`，运行库和烧录辅助程序在 `_internal`，源码在“对应源码”。重新打包保留程序旁已有 `build/` 记录。
 
-维护使用项目 `.venv` 或带 Tcl/Tk 的 Python，安装 `requirements-flash.txt` 后运行 `python tools/factory_check.py`。独立打包安装 `requirements-factory-build.txt`，再运行 `python tools/package_factory.py`。修改固件后先编译并导出镜像。要生成发布附件，运行 `python tools/package_factory.py --release-zip delivery/AI_Doll_Factory_v0.1.5.zip`，再通过 `python tools/package_companion.py --include-factory` 校验并写入交付清单。
+维护使用项目 `.venv` 或带 Tcl/Tk 的 Python，安装 `requirements-flash.txt` 后运行 `python tools/factory_check.py`。独立打包安装 `requirements-factory-build.txt`，再运行 `python tools/package_factory.py`。修改固件后先编译并导出镜像。要生成发布附件，运行 `python tools/package_factory.py --release-zip delivery/AI_Doll_Factory_v0.1.8.zip`，再通过 `python tools/package_companion.py --include-factory` 校验并写入交付清单。
 
 开发回归运行 `python -m unittest discover -s tools -p test_factory_check.py`，固件来源测试见 `test_flash_sources.py`。替身采样仅验证程序逻辑，实体传感器按实物连接和观察记录验收。

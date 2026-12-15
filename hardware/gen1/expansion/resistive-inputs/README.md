@@ -1,5 +1,7 @@
 # 第一代 C3 核心：温度与擦眼泪扩展
 
+**v0.1.8 干湿标定**　一代 J1～J8 对应 MUX 0～7，先核对配置中的实际映射。以默认 J2／CH1 为例，选择“擦眼泪感应片”和“已接入”并保存。在“湿润片读数与干湿标定”分别观察稳定干布、湿布各约 5 秒，用干态最高值和湿态最低值计算阈值并保存。湿态最低值减干态最高值小于 3 时先检查电极接触、导通和布料，避免用混合采样的两个极值设阈值。湿阈值 1～31 时参考最近 16 次采样的均值。 [详细设置](../../../../docs/daily/SENSOR_CHANNELS.md)
+
 适用于现有八路 FSR 电路，包括已制带线板和第一代最终锁扣插座板。**替换两路传感器，得到 6 路压力＋1 路 NTC 温度＋1 路擦眼泪感应片。** 使用现有八个插口；需要保留八路压力再加探头时，另加分压小板与采样接口。
 
 [通道操作](../../../../docs/daily/SENSOR_CHANNELS.md) · [软件实现与检查](../../../../docs/reports/RESISTIVE_INPUTS_012.md) · [接线示意](wiring.svg) · [配置示例](six-pressure-temperature-wetness.json) · [采购清单](bom.csv)
@@ -11,7 +13,7 @@
 | 0.1.1，`pressure-switch-v1` | 压力、干接点；不能读取 NTC 或识别擦眼泪 |
 | 0.1.2，`resistive-inputs-v1` | 增加 NTC 和湿润＋按压事件；配套 0.1.2 软件与 Operit |
 
-**0.1.5** 提供阻温曲线与独立湿润触发。使用同版软件、Operit 与固件。升级后原有通道配置和校准可继续使用。 [配套下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.5)
+**v0.1.8** 提供阻温曲线与独立湿润触发。使用同版软件、Operit 与固件。升级后原有通道配置和校准可继续使用。 [配套下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)
 
 ## 1. 共用电路与端口
 

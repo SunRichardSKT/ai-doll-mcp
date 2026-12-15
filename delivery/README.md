@@ -34,13 +34,13 @@ Windows包内置Python。Linux小型包不含Windows运行环境，由容器准�
 
 配套软件 v0.1.8 的校验值见 [DELIVERY_MANIFEST.json](DELIVERY_MANIFEST.json) 与 [SHA256SUMS.txt](SHA256SUMS.txt)。ZIP 和 TAR 内附逐文件清单 `MANIFEST.json`，ToolPkg 使用 `CHECKSUMS.json`。Linux 包另附 `.sha256`。
 
-Linux安装入口位于本版TAR内和Release附件 `Install_Server.sh`；使用同版安装器，保留原目录、项目名与数据卷。大型文件仅放在Releases，源码目录保留下载链接与校验元数据。
+Linux安装入口位于本版 TAR 内，解压后运行 `Install_Server.sh`；使用同版安装器，保留原目录、项目名与数据卷。大型文件仅放在Releases，源码目录保留下载链接与校验元数据。
 
 
 ## 交付范围
 
 公共包只包含代码、文档、固件、PCB 和公共模板，不包含个人配对、Wi-Fi、令牌或互动数据库。更新保留自己的 build 数据，远程部署保留数据卷。
 
-新板烧录：双击 Flash_ESP32.cmd，可选随包固件、本地项目固件 ZIP 或查询 GitHub 最新正式版，校验后点击一键烧录。日常管理：双击 AI_Doll.cmd。手机连接娃娃热点后，配网页为 http://192.168.4.1/setup，首次热点最长10分钟，新配网成功后约90秒关闭；热点常开关闭时，正常重启不开热点，运行中长按BOOT约3秒重新开启。
+新板烧录：双击 Flash_ESP32.cmd，可选随包固件、本地项目固件 ZIP 或查询 GitHub 最新正式版，校验后点击一键烧录。日常管理：双击 AI_Doll.cmd。手机连接娃娃热点后，配网页为 http://192.168.4.1/setup，未开启“热点常开”时，首次热点最长开放 10 分钟，新配网成功后最多再保留 90 秒，可点“完成并退出热点”提前关闭。开启常开后可手动切回家庭网络。运行中长按 BOOT 约 3 秒再松开可重开热点，保持 RST 不动。
 
 每次 USB 烧录产生新内部配对编号；可选择自定义显示名和热点名并保留独立日志；标准烧录保留设置，恢复出厂才清空设备。安装后按实际通道检查采样与聊天接入，检查记录见[验证汇总](../docs/reports/VALIDATION.md)。

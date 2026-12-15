@@ -2,9 +2,9 @@
 
 按连接路线选择工具配置，调用参数以客户端当前发现的 schema 为准。[教程目录](../README.md) · [选择连接方式](../start/MCP_TRANSPORT_DECISION.md)
 
-本页工具目录适用 **v0.1.1 内测版／固件0.1.1**。配套文件见[0.1.1 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.1)，旧安装以实际工具发现为准。
+本页对应[一代 v0.1.8](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)。[机器清单](../ai/gen1.json)列出各 HTTP 配置的工具名称。实际调用以当前连接的工具发现与设备能力为准。
 
-0.1.1 的[压力／开关固件](../reports/FIRMWARE_INPUTS.md)使用 `pressure-switch-v1`：设备公开 23 工具，STDIO 保留 53 工具兼容旧设备，HTTP 配置为 2／9／19。0.1.2 源码候选的 `resistive-inputs-v1` 增加 NTC 与湿润片，配置见[扩展指南](../../hardware/gen1/expansion/resistive-inputs/README.md)。
+一代 `resistive-inputs-v1` 支持压力、两线 NTC、湿润片和 GPIO21 干接点。旧 `pressure-switch-v1` 仅支持压力和干接点。见[端口配置与标定](../daily/SENSOR_CHANNELS.md)。
 
 调用硬件工具前读取设备能力。数字温度、动作、马达及外接灯当前无驱动；相关兼容工具返回不支持。
 
@@ -12,8 +12,8 @@
 
 | 连接 | 数量 | 数据与用途 |
 | --- | --- | --- |
-| 电脑 STDIO：`tools/companion_mcp.py` | 53 | v0.1.1 内测版；设备管理、端口状态、电脑历史、人设、会话与维护 |
-| 设备 `/mcp` | 23 | 0.1.1固件；设备操作、端口状态、归档租约、缓存确认和校时；没有电脑长期历史 |
+| 电脑 STDIO：`tools/companion_mcp.py` | 53 | 设备管理、端口状态、电脑历史、人设、会话与维护 |
+| 设备 `/mcp` | 23 | 设备操作、端口状态、归档租约、缓存确认和校时；没有电脑长期历史 |
 | HTTP `status` | 2 | `get_installation_status`、`doll_get_status` |
 | HTTP `history` | 9 | status，加能力、配置、人设、偏好、历史、摘要、统计 |
 | HTTP `interaction` | 19 | history，加会话和六个自然陪伴工具 |
@@ -26,7 +26,7 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 
 远程接口仍通过 `update_body_part(channel, changes={mode:...})` 改名或切换状态。连接状态来自保存的安装确认，离线设备上的修改需要等重新连接后提交。`update_companion_preferences` 支持 `persona_source=chat/doll` 和 `doll_persona`，用于身体互动反馈。
 
-## 设备内部归档接口（0.1.1）
+## 设备归档接口（v0.1.8）
 
 设备状态及 `event_storage` 返回 `archive_lease_supported:true`。以下三个工具用于采集器协调，未加入电脑 STDIO 或远程 HTTP 的工具允许列表；HTTP `status/history` 继续只读，`interaction` 继续保持原19个工具。
 
@@ -42,7 +42,7 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 
 电脑将稳定的 `archive_collector_id` 保存于现有 SQLite 设置中，归档提交后才 ACK，正常采集线程停止时释放；强制结束进程或断网后由设备期限回收。设备直传占用内部 `server` 租约，启用期间外部不能申请；切换归档通路先正常停止旧端。写入或 ACK 不做无条件自动重试，读取页、当前启动和租约状态需要重新核对。
 
-旧客户端在0.1.1上仍可查询，但不带有效租约的 ACK 会失败，不能靠手工确认或清缓存跳过。新手机和新电脑采集器遇到旧固件时默认复制归档、不自动 ACK；电脑状态返回 `archive_mode:legacy_copy_only`。旧Flash接口不能在不ACK的情况下翻过最前24条，完整补传与清理需升级固件；电脑另读RAM页以免积压遮住实时输入。以上均不能证明用户已经升级固件，见 [固件清单](../../firmware/prebuilt/FLASH_MANIFEST.json)。
+旧客户端在启用归档租约的固件上仍可查询，但不带有效租约的 ACK 会失败，不能靠手工确认或清缓存跳过。新手机和新电脑采集器遇到旧固件时默认复制归档、不自动 ACK；电脑状态返回 `archive_mode:legacy_copy_only`。旧Flash接口不能在不ACK的情况下翻过最前24条，完整补传与清理需升级固件；电脑另读RAM页以免积压遮住实时输入。以上均不能证明用户已经升级固件，见 [固件清单](../../firmware/prebuilt/FLASH_MANIFEST.json)。
 
 ## 自然陪伴（新增 6 个工具）
 
@@ -57,7 +57,7 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 
 读取上下文不消费事件。默认 after=0 查询近期未确认事件；分页时处理并确认本页后再用 next_cursor；游标不是确认凭据。释放位于 updates，不产生主要反馈；单页最多 200。名称失败返回 updated=false、name_sync=not_confirmed，先核对设备，不能自动重发。新增工具在电脑与 Linux 直传一致提供，使用规则见 [自然陪伴](../daily/NATURAL_COMPANION.md)。
 
-0.1.1的活动监听可提交当前聊天有效`session_id`及本页最大编号`through`，一次读取整批触摸而不按普通聊天冷却删除独立按压；普通调用不传时行为保持。读取后仍需要按回执确认，不能以游标代替。
+活动监听可提交当前聊天有效`session_id`及本页最大编号`through`，一次读取整批触摸而不按普通聊天冷却删除独立按压；普通调用不传时行为保持。读取后仍需要按回执确认，不能以游标代替。
 
 ## 会话调用共同规则
 
@@ -65,12 +65,12 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 
 保持游标并分页；压力汇总和逐事件历史使用不同游标。历史读取不触发同步，后台采集器负责归档；离线时仍可返回已存历史和同步状态。模拟与故障值需明确标记。
 
-## STDIO 的原有 45 个工具
+## STDIO 其余 47 个工具
 
 以下按任务分组，斜线合并的名称分别计数。具体参数以实时 schema 为准。
 
 
-## 设备与通道（10）
+## 设备与通道（11）
 
 | 工具 | 用途 |
 |---|---|
@@ -80,18 +80,19 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 | `get_channel_capabilities` | 类型、驱动、单位、资源和物理限制 |
 | `get_channel_config` / `set_channel_config` | 读取/原子替换完整通道配置 |
 | `read_channel_values` | 当前读数、单位、来源、有效性与故障 |
-| `scan_input_devices` | 输入关闭时扫描 GPIO1 DS18B20 地址 |
+| `set_channel_state` | 局部更新端口状态、名称和支持的类型，保留其他通道 |
+| `scan_input_devices` | 旧版数字温度探头兼容接口，一代 v0.1.8 无此驱动 |
 | `set_input_enabled` | 真实输入开关，保留各路参数 |
 
-## 输入、输出与运行模式（8）
+## 输入、输出与运行模式（9）
 
 | 工具 | 用途 |
 |---|---|
 | `get_sensor_config` / `set_sensor_config` | 压力采样状态及统一阈值设置；独立阈值使用通道配置 |
 | `doll_simulate_press` | 压力模拟，0 释放，非零最多 5 秒 |
-| `simulate_channel_input` | 按类型模拟压力或温度；数字温度不接受毫伏换算 |
-| `set_output_enabled` | 关闭全部输出或确认外置驱动后开启许可 |
-| `set_vibration` | 指定通道强度/时长，最长 5 秒 |
+| `simulate_channel_input` | 在模拟端口按类型模拟压力、温度或湿润输入 |
+| `set_output_enabled` | 旧版外设许可接口，一代 v0.1.8 不支持物理输出 |
+| `set_vibration` / `set_light` | 旧版马达与外接灯兼容接口，一代 v0.1.8 无此驱动 |
 | `get_operating_mode` / `set_operating_mode` | 手动/日常启动策略；daily 要求硬件确认 |
 
 ## 压力校准（4）
@@ -146,16 +147,18 @@ history 的七个附加工具为 `get_channel_capabilities`、`get_channel_confi
 
 STDIO 的 `doll_chat_companion` 是提示模板，不计入工具数；不会调用设备或开启会话。客户端没有提示菜单时使用 [聊天测试请求](../integrations/CHAT_MCP.md)。AI 执行规则见 [AI 指南](../ai/AI_GUIDE.md)。
 
-## 0.1.1临时热点与管理访问
+## v0.1.8 热点与管理访问
 
-配对窗口最长600秒；新配置的STA首次连通后最多再保留90秒，重复连接不延长窗口。已有STA连接时手动打开保留完整窗口及STA链路；无网只退避重连，不自行开AP。BOOT、USB `setup_mode` 或已授权LAN管理可开启；热点客户端不能通过HTTP续窗。关闭AP不清除Wi-Fi、身份、通道、校准或归档租约。
+未开启常开时，临时配对窗口最长600秒；新配置的STA首次连通后最多再保留90秒，重复连接不延长窗口。已有STA连接时手动打开保留完整窗口及STA链路；无网只退避重连，不自行开AP。BOOT、USB `setup_mode` 或已授权LAN管理可开启；热点客户端不能通过HTTP续窗。关闭AP不清除Wi-Fi、身份、通道、校准或归档租约。
 
-设备状态增加`setup_window_supported`、`setup_remaining_sec`、`setup_password_required`（已保存的下次热点密码状态）。`POST /api/hotspot`仅为设置页管理接口，要求现有管理鉴权、同源检查和`X-Setup-Token`，action为open、close或password；password为空或8～63字节，下次开热点生效。USB维护示例：`{"cmd":"setup_mode","password":"","enabled":true}`重设热点为无密码并开启临时窗口；`enabled:false`仅关闭。没有增加模型可用工具。
+切网确认时限见 `setup_pairing_handoff_sec`，热点常开状态见 `setup_hotspot_always_on`。Operit 先在热点读取设备，进入配网页连接 2.4 GHz Wi-Fi，再点“返回向导并检查联网”。看到“退出热点并完成连接”时点一次。手机回到家庭网络后，向导核对设备身份、认证并保存连接。支持切网恢复的临时热点若约 30 秒未收到确认，会重开一次。常开或未自动回连时，手动切网并点“检查并完成连接”。
+
+设备状态提供 `setup_window_supported`、`setup_remaining_sec`、`setup_password_required`（已保存的下次热点密码状态）。`POST /api/hotspot`仅为设置页管理接口，要求现有管理鉴权、同源检查和`X-Setup-Token`，action 为 open、close、always_on 或 password；password为空或8～63字节，下次开热点生效。USB维护示例：`{"cmd":"setup_mode","password":"","enabled":true}`重设热点为无密码并开启临时窗口；`enabled:false`仅关闭。没有增加模型可用工具。
 
 `/api/identity`公开最少身份信息；`/api/setup`及状态、配置API要求物理热点窗口、已配对令牌，或已开启的网页登录认证。静态页面不含凭据，允许加载；新浏览器裸LAN地址不会导出令牌。已配对客户端给设置链接附加`#setup_token=...`，网页读入sessionStorage后清除片段，不放入查询参数或日志。若开启网页登录仍须登录；物理热点窗口提供登录恢复，独立热点密码仍生效。
 
 服务器直传与OTA沿用原鉴权和LAN限制。网页开关热点不应中断在线STA或上传，实际无线、手机切网和OTA仍需目标设备验收。旧固件保持原行为，需要升级镜像才获得限时策略。
 
-精简候选不再公开列出 `get_sensor_config`、`set_sensor_config`、`get_operating_mode`、`set_operating_mode`，但保留直接调用兼容；新流程使用逐端口状态、`read_channel_values` 和校准接口。模拟仍仅限明确设为模拟的端口；释放与事件记录共用计时。旧无线调参串口命令 `radio_test` 已移除，正常网络诊断与 BOOT 配网保留。
+一代 v0.1.8 不再公开列出 `get_sensor_config`、`set_sensor_config`、`get_operating_mode`、`set_operating_mode`，但保留直接调用兼容；新流程使用逐端口状态、`read_channel_values` 和校准接口。模拟仍仅限明确设为模拟的端口；释放与事件记录共用计时。旧无线调参串口命令 `radio_test` 已移除，正常网络诊断与 BOOT 配网保留。
 
-当前本地固件已改为仅压力/开关的`pressure-switch-v1`，温度、动作和外接输出设计不再是当前驱动能力。见[最新固件说明](../reports/FIRMWARE_INPUTS.md)。
+湿润标定和温度曲线见[一代传感器指南](../daily/SENSOR_CHANNELS.md)。设备返回的“已接入”来自保存的配置，仍需逐口实测。

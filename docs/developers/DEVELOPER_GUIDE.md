@@ -66,7 +66,7 @@ node --version
 
 原生源码 `firmware/src/archive_lease.h`，随源码包保留；它只包含有限归档租约策略，不改变NVS、Flash分区或电气参数。二维码网页使用随包的 `clients/operit/vendor/qrcodegen.js` 与 `tools/pairing_connection.js`。构建前会额外生成 `firmware/src/pairing_asset.h`、`firmware/src/setup_page_asset.h`、`firmware/src/wifi_feedback_asset.h`及工具清单的`firmware/src/device_tools_asset.h`，与其他 `*_asset.h` 一样由来源生成，不提交或重新加入源码允许列表；修改来源后重新编译和导出镜像，不能只替换网页源码。
 
-[当前固件](../reports/RESISTIVE_INPUTS_012.md)支持压力、NTC、湿润片与干接点。`expansion_inputs.h`保留开关去抖，`resistive_inputs.h`实现NTC与湿润片；OneWire、LIS3DH及PWM执行器不在当前驱动范围。构建保留原分区、SDK回溯与coredump；`check_firmware.py`核对能力标识、版本及镜像。`test_expansion.py`检查压力阈值与旧扩展配置隔离，后台历史仍兼容旧事件。
+[一代固件](../../firmware/README.md)支持压力、NTC、湿润片与干接点。`expansion_inputs.h`保留开关去抖，`resistive_inputs.h`实现NTC与湿润片；OneWire、LIS3DH及PWM执行器不在当前驱动范围。构建保留原分区、SDK回溯与coredump；`check_firmware.py`核对能力标识、版本及镜像。`test_expansion.py`检查压力阈值与旧扩展配置隔离，后台历史仍兼容旧事件。
 
 ## 验证原则与入口
 
@@ -133,9 +133,11 @@ Claude Code 本机配置通过 `tools/install_companion_mcp.py --client claude_c
 
 ##临时热点与管理访问
 
-配对窗口最长600秒；新配置的STA首次连通后最多再保留90秒，重复连接不延长窗口。已有STA连接时手动打开保留完整窗口及STA链路；无网只退避重连，不自行开AP。BOOT、USB `setup_mode` 或已授权LAN管理可开启；热点客户端不能通过HTTP续窗。关闭AP不清除Wi-Fi、身份、通道、校准或归档租约。
+未开启常开时，临时配对窗口最长600秒；新配置的STA首次连通后最多再保留90秒，重复连接不延长窗口。已有STA连接时手动打开保留完整窗口及STA链路；无网只退避重连，不自行开AP。BOOT、USB `setup_mode` 或已授权LAN管理可开启；热点客户端不能通过HTTP续窗。关闭AP不清除Wi-Fi、身份、通道、校准或归档租约。
 
-设备状态增加`setup_window_supported`、`setup_remaining_sec`、`setup_password_required`（已保存的下次热点密码状态）。`POST /api/hotspot`仅为设置页管理接口，要求现有管理鉴权、同源检查和`X-Setup-Token`，action为open、close或password；password为空或8～63字节，下次开热点生效。USB维护示例：`{"cmd":"setup_mode","password":"","enabled":true}`重设热点为无密码并开启临时窗口；`enabled:false`仅关闭。没有增加模型可用工具。
+切网确认时限见 `setup_pairing_handoff_sec`，热点常开状态见 `setup_hotspot_always_on`。Operit 先在热点读取设备，进入配网页连接 2.4 GHz Wi-Fi，再点“返回向导并检查联网”。看到“退出热点并完成连接”时点一次。手机回到家庭网络后，向导核对设备身份、认证并保存连接。支持切网恢复的临时热点若约 30 秒未收到确认，会重开一次。常开或未自动回连时，手动切网并点“检查并完成连接”。
+
+设备状态提供 `setup_window_supported`、`setup_remaining_sec`、`setup_password_required`（已保存的下次热点密码状态）。`POST /api/hotspot`仅为设置页管理接口，要求现有管理鉴权、同源检查和`X-Setup-Token`，action 为 open、close、always_on 或 password；password为空或8～63字节，下次开热点生效。USB维护示例：`{"cmd":"setup_mode","password":"","enabled":true}`重设热点为无密码并开启临时窗口；`enabled:false`仅关闭。没有增加模型可用工具。
 
 `/api/identity`公开最少身份信息；`/api/setup`及状态、配置API要求物理热点窗口、已配对令牌，或已开启的网页登录认证。静态页面不含凭据，允许加载；新浏览器裸LAN地址不会导出令牌。已配对客户端给设置链接附加`#setup_token=...`，网页读入sessionStorage后清除片段，不放入查询参数或日志。若开启网页登录仍须登录；物理热点窗口提供登录恢复，独立热点密码仍生效。
 
@@ -147,7 +149,7 @@ Claude Code 本机配置通过 `tools/install_companion_mcp.py --client claude_c
 
 `tools/check_firmware.py` 在导出及完整打包时也执行，保持原历史分区和双OTA槽。每日手机JSON为128条间隔的兼容检查点，已提交归档段保留全部尾部记录；不能只拷贝日文件作完整导出。设置／任务副本校验用于恢复，不承诺文件系统fsync或物理断电安全。详见[0.1.1修订](../../CHANGELOG.md)。
 
-## 0.1.1固件资源与工具清单
+## 一代 v0.1.8 固件资源与工具清单
 
 `device_tools.json`是设备工具元数据的唯一编辑入口；修改后重新构建，不手工维护生成头文件。`channel_rpc.h`只将Flash内元数据交给真实JSON序列化器，分发在`lab_main.cpp`，需要同时维护协议与处理函数。`test_firmware_tools.py`在已有ArduinoJson头文件后编译生产函数并用MCP SDK核对输出，CI固件任务会先安装固定库并编译完整应用。
 
@@ -155,17 +157,19 @@ Claude Code 本机配置通过 `tools/install_companion_mcp.py --client claude_c
 
 压缩资源的浏览器回归使用`test_hotspot_ui.cjs --firmware`、`test_pairing_portal.cjs --firmware`、`test_ota_ui.cjs --firmware`与`test_developer_ui.cjs --firmware`，读取实际生成头文件的gzip数据。它们使用API替身，不访问用户开发板。检查含64位事件编号与完整HTTPS能力，不能改用不兼容的nano格式库或删除回溯支持来取得尺寸收益。
 
-## 网络与配网页候选
+## 网络与配网页
 
 `network_policy.h`中的NetworkRecovery为纯策略，`network_state.h`负责无线电操作。`setup_page.h`由构建生成gzip网页，热点及常见手机探测入口进入简洁向导；认证策略保持原样。新增测试为`test_setup_page.cjs`（可加`--firmware`读取实际嵌入字节），现有`test_hotspot_policy.py`及`test_event_integrity.cpp`检查恢复与历史文件兼容。源包必须包含setup_page.h，不提交派生头文件。
 
 空间测量及取舍见[网络优化报告](../reports/FIRMWARE_NETWORK.md)，BLE尺寸探针不进入任何交付包。
 
-## 0.1.2电阻扩展
+## 电阻扩展与标定
+
+一代 J1～J8 对应 MUX 0～7，先核对配置中的实际映射。以默认 J2／CH1 为例，选择“擦眼泪感应片”和“已接入”并保存。在“湿润片读数与干湿标定”分别观察稳定干布、湿布各约 5 秒，用干态最高值和湿态最低值计算阈值并保存。湿态最低值减干态最高值小于 3 时先检查电极接触、导通和布料，避免用混合采样的两个极值设阈值。湿阈值 1～31 时参考最近 16 次采样的均值。
 
 实现位置为 `firmware/src/resistive_inputs.h`（换算与时序）、`channel_devices.h`（能力与配置）、`touch_events.h`（采样）。0.1.5 将自定义阻温标定点保存在原通道配置中。设备先换算阻值，再按相邻标定点的对数阻值和开尔文温度倒数插值。新湿润通道默认独立触发，已保存的压力联动继续使用。两种模式沿用 `wetness/wipe` 作为回复事件。`test_resistive_inputs.py`、`test_expansion.py` 和 `test_resistive_ui.cjs` 分别检查换算与触发、配置往返和手机网页。
 
-## 0.1.3 首次连接
+## 首次连接与切网确认
 
 配对草稿由 `core/pairing.js` 私有存储，`status.pairing` 返回安全摘要。网页返回时复用同一草稿并更新地址；新固件以 `network_ready`／`wifi_connected` 判断联网，旧固件兼容 IP。完成配对仍核对公开身份与认证，失败不覆盖连接。
 

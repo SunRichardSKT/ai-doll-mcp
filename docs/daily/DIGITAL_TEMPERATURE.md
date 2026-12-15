@@ -1,8 +1,8 @@
 # DS18B20 温度探头
 
-> 历史数字温度方案：当前0.1.1／0.1.2不包含DS18B20驱动。现板两线NTC请用[电阻扩展](../../hardware/gen1/expansion/resistive-inputs/README.md)，不要按下文接入后声称可用。
+> 历史数字温度方案：一代 v0.1.8 不包含DS18B20驱动。现板两线NTC请用[电阻扩展](../../hardware/gen1/expansion/resistive-inputs/README.md)，不要按下文接入后声称可用。
 
-> 历史扩展参考。v0.1.1 当前固件支持压力与干接点，DS18B20 步骤仅适用于仍带该驱动的旧扩展固件。[当前固件功能](../reports/FIRMWARE_INPUTS.md) · [全部目录](../README.md)
+> 以下步骤仅适用于仍带该驱动的旧扩展固件。[当前端口配置](SENSOR_CHANNELS.md) · [全部目录](../README.md)
 
 
 用于真实数字温度输入。没有探头时可以模拟摄氏度，但不能当作探头验收。最多 16 个逻辑通道与八路 MUX 的限制见 [通道指南](SENSOR_CHANNELS.md)。

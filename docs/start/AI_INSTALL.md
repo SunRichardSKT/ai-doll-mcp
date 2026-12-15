@@ -1,5 +1,7 @@
 # Windows 首次安装与 AI 接入
 
+一代 v0.1.8 首装按 USB 连接和设备联网状态继续。已有配对先核对设备 ID 与最后同步时间。AI 协助时按[执行顺序](../ai/AI_GUIDE.md)检查每一步。
+
 Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端。安装分为启动、连接设备、接入 AI 三步。[教程目录](../README.md)
 
 请从同一 Release 下载配套附件。需要仅用安卓手机或自己部署服务时，分别查看 [Operit 直连](../integrations/OPERIT_NO_PC.md) 与 [Linux 部署](../integrations/REMOTE_SERVER_SETUP.md)。

@@ -1,5 +1,7 @@
 # AI 共感娃娃 _(ai-doll-mcp)_
 
+一代 ESP32-C3 · v0.1.8　[AI 操作指南](docs/ai/AI_GUIDE.md) · [机器可读清单](docs/ai/gen1.json) · [新手操作步骤](docs/product/新手说明书.md)
+
 [第一代核心全连接说明书（PDF，14 页）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf)
 
 让 AI 感知娃娃上的触摸、局部温度和湿润变化，并通过手机或 MCP 客户端记录与互动。
@@ -12,7 +14,7 @@
 
 [软件 v0.1.8](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [一代 C3 固件 v0.1.8](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [完整教程](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [AI 使用说明书](docs/ai/AI_GUIDE.md)
 
-一代 C3 固件 v0.1.7 支持泪水感应片低读数滤波和干湿标定。设备设置页从 v0.1.6 起会自动检查新版。 [更新说明](CHANGELOG.md)
+一代 C3 固件 v0.1.8 支持热点常开、切网确认、泪水感应片低读数滤波和干湿标定。设备设置页从 v0.1.6 起会自动检查新版。 [更新说明](CHANGELOG.md)
 
 ## 目录
 
@@ -115,7 +117,7 @@
 | Windows 采集，接 ChatGPT | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip) | 娃娃、电脑采集服务和 Secure MCP Tunnel |
 | 自有 Linux 服务器，接 Operit 或其他客户端 | [Linux 服务包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Server_v0.1.8.tar.gz) | 娃娃和接收服务器 |
 
-成品用户可先看[图文新手说明书（0.1.3 界面）](docs/product/抱抱星_共感娃娃核心_新手说明书.pdf)。新版传感器页面见[端口设置](docs/daily/SENSOR_CHANNELS.md)。
+历史界面参考 [旧版图文说明书（0.1.3）](docs/product/抱抱星_共感娃娃核心_新手说明书.pdf)。新版传感器页面见[端口设置](docs/daily/SENSOR_CHANNELS.md)。
 
 先按上方[适用范围](#适用范围)选择客户端与运行环境，再按[完整平台步骤](docs/integrations/OFFICIAL_CLIENTS.md)连接。
 
@@ -152,9 +154,9 @@ claude --mcp-config ./build/device-lab/AI_Doll_Claude_Code.json
 
 ```bash
 sha256sum -c AI_Doll_Server_v0.1.8.tar.gz.sha256
-mkdir ai-doll-server-0.1.5
+mkdir ai-doll-server-0.1.8
 tar -xzf AI_Doll_Server_v0.1.8.tar.gz -C ai-doll-server-0.1.8
-cd ai-doll-server-0.1.5
+cd ai-doll-server-0.1.8
 sudo bash Install_Server.sh
 ```
 

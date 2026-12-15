@@ -1,5 +1,7 @@
 # 第一代 · ESP32-C3 共感娃娃核心
 
+一代 v0.1.8 · [端口映射与标定](../../docs/daily/SENSOR_CHANNELS.md) · [AI 安装与验收](../../docs/ai/AI_GUIDE.md) · [固件与烧录](../../firmware/README.md)
+
 本目录收纳全部C3硬件。产品名称统一为“第一代”，PCB修订仍可用V2／V2.2等历史板次区分；软件版本0.1.x独立维护。
 
 ## 按实物选资料
