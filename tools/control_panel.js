@@ -32,6 +32,8 @@
     el('globalNotice').hidden = !message;
   }
   function setBusy(value) {
+    el('sullyStart').disabled = value;
+    el('sullyCopy').disabled = value;
     for (const button of document.querySelectorAll('[data-action], #installClaude, #downloadLocalConfig, #operitStart, #operitConnection, #operitToolpkg, #pairButton, #connectUsb, #autoPairUsb, #saveSecure, #saveStartSecure, #verifyChat, #saveStartup, #checkStartup, #upgradeSelected, #upgradeBundled')) button.disabled = value;
   }
   async function copy(text) {
@@ -105,6 +107,15 @@
     }
     checklist();
     const op = state.operit || {};
+    const sully = state.sully || {};
+    if (!el('sullySite').dataset.initialized) {
+      el('sullySite').value = sully.origin || '';
+      el('sullySite').dataset.initialized = 'true';
+    }
+    el('sullyStatus').textContent = sully.error || (sully.running ? '本机连接已启动，允许的网页来源为 ' + sully.origin : '填写网址后启动连接。只保存网页来源。');
+    el('sullyCopy').hidden = el('sullyStop').hidden = !sully.running;
+    el('sullyStart').textContent = sully.running ? '更新网页来源' : '启动本机连接';
+    el('sullyStart').classList.toggle('secondary', !!sully.running);
     const staleHost = op.host && !(op.addresses || []).includes(op.host);
     el('operitStatus').textContent = op.error || (staleHost ? '原电脑地址 '+op.host+' 已不在当前网络。选择下面的可用地址并保存启动，再在手机 AI Doll 设置中修改电脑 IP，无需重新绑定聊天。' : op.running ? '手机连接服务正在运行。电脑 IP 改变后，在手机设置中修改电脑 IP 即可。' : '服务未启动。选择模式后点击保存并启动。');
     const options = (op.addresses || []).join('|');
@@ -226,6 +237,18 @@
     const url = URL.createObjectURL(blob), a = document.createElement('a');a.href = url;a.download = filename;a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  bind('sullyStart', async () => {
+    const site = el('sullySite');
+    let origin;
+    try { origin = new URL(site.value.trim()).origin; }
+    catch { throw Error('请粘贴浏览器地址栏中的完整 SullyOS 网址。'); }
+    const result = await run('sully-start', {site:origin});
+    site.value = result.origin;
+  });
+  bind('sullyCopy', async () => {
+    const entry = await api('/api/sully-connection');
+    await copy(entry.url);
+  });
   bind('operitStart', async () => {
     await run('operit-save', {mode:el('operitMode').value,host:el('operitHost').value});
     await run('operit-start');
@@ -388,6 +411,7 @@
     el('setupSecure').hidden = !secure;
     el('setupLocal').hidden = !local;
     el('setupOperit').hidden=!operit;
+    el('setupSully').hidden=route!=='sully';
     el('chooseHostHint').hidden=!!route;
     el('setupCloud').hidden=!cloud;
     el('setupDeepSeek').hidden=!['deepseek','gemini'].includes(route);
@@ -418,6 +442,7 @@
     el('verifyRouteHint').textContent=route==='deepseek'?'DeepSeek 官方应用尚无已确认的自定义 MCP 连接步骤。请使用支持 MCP 的客户端，或在已有应用中桥接函数调用；不会将本页选择标记为连接成功。':'请返回上一步选择 AI 应用。';
     el('mcpVerifyHint').textContent=secure?'在 ChatGPT Plugins 添加自定义 MCP，选择隧道并填写下方 ID；安装后在聊天中启用，再调用设备状态。':route==='claude'?'完全退出并重新打开 Claude Desktop，在聊天中启用 AI Doll，再实际调用设备状态。':cloud?'在所选平台添加完整 HTTPS MCP 地址并启用，然后实际调用设备状态；能打开管理网页不代表 AI 已连接。':'在客户端合并本机配置并重新加载 MCP，再调用设备状态。';
     if(route==='claude_code')el('mcpVerifyHint').textContent='用专用配置启动 Claude Code，在 /mcp 查看 ai_doll，然后实际调用下方两个状态工具。';
+    if(route==='sully')el('mcpVerifyHint').textContent='在 SullyOS 测试连接并启用后，选择可用聊天。在已选角色或群聊中发送下方请求，核对设备编号和实时状态。';
     el('connectionId').closest('.copybox').hidden = !secure;
     el('chatVerification').closest('details').hidden = !secure;
     document.querySelector('[data-step-panel="3"] [data-action="secure-status"]').hidden = !secure;

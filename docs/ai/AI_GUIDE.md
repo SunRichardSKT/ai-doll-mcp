@@ -23,6 +23,7 @@ Windows 首装先检查 USB 与联网状态。已联网直接配对，未联网�
 | 环境 | 入口与指南 |
 | --- | --- |
 | Windows | `AI_Doll.cmd`；[首次安装](../start/AI_INSTALL.md) |
+| SullyOS · 糯米机 | [专用 MCP 地址与聊天绑定](../integrations/OFFICIAL_CLIENTS.md#sullyos)。同机选 Windows，跨设备选 HTTPS 服务器。在目标聊天核对设备 ID 和数据来源，避免在聊天中粘贴凭据。 |
 | Operit 安卓手机 | `AI_Doll_Operit.toolpkg`；[设置](../integrations/OPERIT_SETUP.md)、[免电脑配对](../integrations/OPERIT_NO_PC.md) |
 | Linux 服务器 | `Install_Server.sh`；[部署](../integrations/REMOTE_SERVER_SETUP.md) |
 | ChatGPT、Claude、DeepSeek DSH、Gemini | 先读[官方客户端选择](../integrations/OFFICIAL_CLIENTS.md)，选择所用官方客户端；ChatGPT 可使用私有隧道 |

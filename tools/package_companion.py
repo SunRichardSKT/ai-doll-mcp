@@ -76,6 +76,8 @@ TOOLS = (
     'test_network_policy.cpp',
     'check_documentation.py',
     'operit_service.py',
+    'browser_mcp.py',
+    'sully_service.py',
     'package_operit.py',
     'test_operit_service.py',
     'test_operit_unified.cjs',
@@ -350,7 +352,7 @@ def server_package(delivery, operit_package=None):
     names += ['LICENSING.md', 'hardware/LICENSE']
     names += ['deploy/direct-server/'+name for name in ('Dockerfile','Dockerfile.dockerignore','compose.yml','compose.backend.yml','Caddyfile','.env.example')]
     names += ['tools/'+name for name in (
-        'direct_server.py','direct_mcp.py','companion.py','interaction_bridge.py','input_observations.py',
+        'direct_server.py','direct_mcp.py','browser_mcp.py','companion.py','interaction_bridge.py','input_observations.py',
         'history_management.py','private_storage.py','direct_server.html','direct_server.js','pairing_connection.js',
         'bridge_client.js','conversation_queue.js','channel_editor.js','history_manager.js',
         'console_embed.js','body_combinations_ui.js','companion.html','companion_experience.py','companion_experience.js')]
@@ -380,6 +382,7 @@ def server_package(delivery, operit_package=None):
         '完成后显示管理链接，打开即可连接，不需要娃娃账号或模型密钥。\n\n'
         '在管理页生成设备连接配置，用手机粘贴到娃娃“直连服务器”设置。收到实际上传后才显示在线。\n\n'
         '服务同时提供 Streamable HTTP MCP：在已配对设备下复制 MCP 地址，填入原聊天客户端或服务器后端。默认提供 19 个状态、历史与互动工具。\n\n'
+        'SullyOS 请在设备卡片选择「SullyOS · 糯米机」，生成[专用 MCP 地址](docs/integrations/OFFICIAL_CLIENTS.md#sullyos)。\n\n'
         'Operit 手机可在管理页下载工具包、连接文件或临时二维码，直接使用服务器，无需电脑或实体二维码标签。见 [Operit 免电脑指南](docs/integrations/OPERIT_NO_PC.md)。\n\n'
         '完整步骤与故障处理见 [远程部署指南](docs/integrations/REMOTE_SERVER_SETUP.md)。'
         '无需上传 Windows Python；不包含个人配置或互动历史。\n').encode()

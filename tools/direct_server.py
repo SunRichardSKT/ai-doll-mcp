@@ -230,6 +230,7 @@ class DirectServer:
         self.db = sqlite3.connect(self.folder/'server.sqlite3', check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute('CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY,token_hash TEXT UNIQUE,label TEXT,hardware_id TEXT,revoked INTEGER DEFAULT 0)')
+        self.db.execute('CREATE TABLE IF NOT EXISTS sully_connections(device_id TEXT PRIMARY KEY, origin TEXT, access_key TEXT)')
         self.db.commit()
         self.devices = {}
         self.stop = threading.Event()
@@ -279,7 +280,8 @@ class DirectServer:
 
     def list_devices(self):
         with self.lock:
-            rows = self.db.execute('SELECT id,label,hardware_id FROM devices WHERE revoked=0').fetchall()
+            rows = self.db.execute('SELECT id,label,hardware_id,s.origin AS sully_origin FROM devices '
+                                   'LEFT JOIN sully_connections s ON s.device_id=devices.id WHERE revoked=0').fetchall()
         return [dict(row, online=self.resolve(row['id']).online(), last_sync=self.resolve(row['id']).c.last_sync,
                      mcp_url=self.mcp_connection(row['id'])) for row in rows]
 
@@ -288,6 +290,35 @@ class DirectServer:
             return None
         origin = self.public_url or 'http://127.0.0.1:'+str(self.mcp_info['port'])
         return origin+'/'+self.mcp_token+'/d/'+ident+'/mcp'
+
+    def configure_sully(self, ident, site):
+        from browser_mcp import site_origin
+        with self.lock, self.db:
+            self.resolve(ident)
+            if site == '':
+                self.db.execute('DELETE FROM sully_connections WHERE device_id=?', (ident,))
+                return dict(enabled=False)
+            origin = site_origin(site)
+            if not self.mcp_info['enabled']:
+                raise ValueError('请先启用服务器 MCP 服务。')
+            base = self.public_url or f"http://127.0.0.1:{self.mcp_info['port']}"
+            if urlsplit(base).scheme != 'https' and urlsplit(base).hostname not in ('localhost', '127.0.0.1'):
+                raise ValueError('手机或远程连接请使用可访问的 HTTPS 服务地址。')
+            current = self.db.execute('SELECT origin,access_key FROM sully_connections WHERE device_id=?',
+                                      (ident,)).fetchone()
+            if current and current['origin'] == origin:
+                key = current['access_key']
+            else:
+                key = secrets.token_hex(32)
+                self.db.execute('INSERT OR REPLACE INTO sully_connections VALUES(?,?,?)', (ident, origin, key))
+            return dict(enabled=True, origin=origin, url=f'{base}/{key}/d/{ident}/mcp')
+
+    def sully_origin(self, ident, key):
+        with self.lock:
+            row = self.db.execute('SELECT origin,access_key FROM sully_connections WHERE device_id=?',
+                                  (ident,)).fetchone()
+            if row and hmac.compare_digest(key, row['access_key']):
+                return row['origin']
 
     def operit_connection(self, ident):
         self.resolve(ident)  # Reject unknown or revoked pairings.
@@ -542,6 +573,8 @@ def handler_for(app):
                         app.db.execute('UPDATE devices SET revoked=1 WHERE id=?', (data.get('id'),))
                     return self.send(200, {'revoked': True})
                 device, route = self.device_path()
+                if route == '/sully':
+                    return self.send(200, app.configure_sully(device.id, data.get('site')))
                 if route == '/companion/tool':
                     return self.send(200, device.c.call(data.get('name'), data.get('arguments', {})))
                 if route == '/commands':

@@ -6,6 +6,8 @@
 
 一代固件默认使用 10 kΩ B3950，支持自定义阻温曲线和独立湿润触发。Windows 和 Linux 包均提供 Claude Code 连接入口。[端口设置](../docs/daily/SENSOR_CHANNELS.md) · [更新说明](../CHANGELOG.md)
 
+使用 SullyOS（糯米机）请下载[专用适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1)，按[电脑或手机配置说明](../docs/integrations/OFFICIAL_CLIENTS.md#sullyos)绑定聊天。一代 v0.1.8 无需刷机。
+
 ## 应该下载哪个
 
 | 包 | 适合谁 | 解压后做什么 |

@@ -16,7 +16,46 @@
 | Gemini CLI（Google 官方） | STDIO 或 Streamable HTTP | 选择“Gemini CLI”生成配置，合并到 `.gemini/settings.json` |
 | DeepSeek 官方网页／手机 | 暂无已确认的自定义 MCP 步骤 | 先看下方支持范围；不能把模型名称当成客户端能力 |
 | Operit 安卓手机 | 手机直连、电脑或服务器 | 使用[三步连接](OPERIT_NO_PC.md)，或导入对应连接文件 |
+| SullyOS · 糯米机 | 浏览器直连 Streamable HTTP | 同一台电脑用本机连接，手机用 HTTPS 直传服务器。见 [SullyOS 接入步骤](#sullyos) |
 | 其他 MCP 客户端 | 本机配置或远程地址 | 按客户端支持的传输方式选择 |
+
+## SullyOS
+
+一代 ESP32-C3 已装 v0.1.8 时无需刷机。原版软件没有「SullyOS · 糯米机」入口，请按打开 SullyOS 的设备选择一个[适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1)，用同一发布页的 [SHA256SUMS.txt](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/SHA256SUMS.txt) 校验。
+
+| 在哪里使用 SullyOS | 下载和准备 |
+| --- | --- |
+| 采集娃娃数据的 Windows 电脑 | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Windows_v0.1.8_SullyOS.zip)，完整解压。升级前退出旧服务，保留原配置、历史和校准数据。 |
+| 手机、平板或另一台电脑 | 自备 HTTPS 域名和 Linux 服务器，下载 [Linux 服务包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Server_v0.1.8.tar.gz) 和[配套校验文件](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Server_v0.1.8.tar.gz.sha256)。 |
+
+**先复制网页地址，再复制专用 MCP 地址。** 把浏览器地址栏里的 SullyOS 网址填到 AI Doll，例如 `https://sully.example/chat`。AI Doll 只保存协议、主机和端口。把 AI Doll 生成的专用地址填回 SullyOS。
+
+### 在电脑上使用
+
+1. 双击 `AI_Doll.cmd`，先通过 USB 或 Wi-Fi 连接核心。确认设备编号和最近同步时间。
+2. 在「首次安装」第 3 步选择「SullyOS · 糯米机」，粘贴 SullyOS 网页地址，点击「启动本机连接」。
+3. 点「复制专用 MCP 地址」。这个地址以 `http://localhost:8776/` 开头，仅供本机浏览器使用。电脑采集和本机连接需保持运行。浏览器询问本地网络访问权限时，允许你正在使用的 SullyOS 网站访问。
+
+### 在手机或另一台设备上使用
+
+1. 使用配套的 [Linux 接收服务](REMOTE_SERVER_SETUP.md)，让核心直传到可访问的 HTTPS 域名。管理页刷新后确认设备在线。
+2. 在该设备卡片选择「SullyOS · 糯米机」，粘贴打开 SullyOS 的网页地址。点击「生成专用 MCP 地址」，再点「复制专用 MCP 地址」。每台核心独立授权。
+
+### 在 SullyOS 中绑定聊天
+
+1. 打开「设置 → MCP → 管理 → 添加服务器」，名称填 AI Doll，服务器 URL 粘贴上一步复制的完整地址。Bearer Token 和代理 URL 留空。
+2. 点击「测试连接」，启用服务并在「可用聊天」选择目标角色或群聊。使用默认互动配置时应发现 19 个工具。切换用户空间后重新选择聊天。
+3. 在所选聊天里发送「请调用 get_installation_status 和 doll_get_status，告诉我设备编号、在线情况和数据来源。再用 query_device_history 查看最近两条记录，标明模拟或真实输入。」
+
+测试连接只验证工具发现。查询、限时互动和读取新事件由聊天发起。触摸后立即唤醒空闲聊天还需要宿主的事件触发支持。开启 SullyOS 后台主动消息时，可公网访问的工具配置可能同步到你的 Worker。[SullyOS MCP 使用说明](https://github.com/qegj567-cloud/SullyOS/blob/master/docs/mcp-user-guide.md)
+
+专用地址含访问凭据，请只粘贴到 MCP 设置。网页地址换域名、协议或端口后，更新来源、复制新地址并重新测试。Windows 点「停用连接」或在服务器设备卡点「撤销 SullyOS 连接」即可停用。重新授权后使用新地址。
+
+### 连接遇到问题
+
+- **测试连接失败**。电脑模式先确认采集服务和本机连接都在运行，在浏览器的网站权限中允许本地网络访问。手机上的 `localhost` 指向手机自身，请改用服务器设备卡生成的 HTTPS 专用地址。
+- **测试通过，聊天却调不到工具**。检查服务已启用，并确认当前角色或群聊在「可用聊天」中。
+- **工具可用，数据没有更新**。核对设备编号和最近同步时间。手机模式先确认核心在服务器管理页显示在线，再检查聊天返回的数据来源。
 
 ## ChatGPT
 

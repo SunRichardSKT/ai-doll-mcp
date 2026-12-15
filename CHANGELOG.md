@@ -1,5 +1,10 @@
 # 版本记录
 
+## v0.1.8-sully.1 · SullyOS（糯米机）连接适配
+
+- Windows 管理中心和 Linux 服务器新增 SullyOS 入口，支持指定网页来源、生成专用 MCP 地址及停用连接。
+- 一代 ESP32-C3 固件保持 v0.1.8。[下载软件](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1) · [配置与验证](docs/integrations/OFFICIAL_CLIENTS.md#sullyos)
+
 ## v0.1.8 · 2026-12-06
 
 第一代核心支持配网首页热点常开、完成后退出临时热点。Operit 在家庭网络核对核心身份后确认配对，超时约 30 秒可恢复一次临时热点。Windows 首装按 USB 和联网状态继续，直传配置支持一次粘贴保存。发布配套 Windows、Linux、Operit 和 14 页全连接说明书。

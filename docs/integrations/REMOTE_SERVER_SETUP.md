@@ -2,7 +2,9 @@
 
 在自己的 Linux 服务器接收娃娃上传、保存历史，并向手机提供 MCP 连接。使用小型服务包即可。[教程目录](../README.md) · [选择连接方式](../start/MCP_TRANSPORT_DECISION.md)
 
-本页对应 **v0.1.8 正式版**。从[同一 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)下载 Linux 包、对应 .sha256 和按需使用的 Operit 工具包，在解压目录运行安装器；升级保留原部署目录与数据卷。[更新说明](../../CHANGELOG.md)
+**SullyOS 用户**请从[适配版发布页](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1)下载 Linux 包及同页的 `.sha256`。两个版本的文件同名，请放在单独目录中，按第 2 步使用解压包内的安装器。设备上线后，按 [SullyOS 配置说明](OFFICIAL_CLIENTS.md#sullyos) 生成专用地址。
+
+其他用户使用 **v0.1.8 正式版**。从[同一 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)下载 Linux 包、对应 .sha256 和按需使用的 Operit 工具包，在解压目录运行安装器；升级保留原部署目录与数据卷。[更新说明](../../CHANGELOG.md)
 
 整个流程是：**准备服务器和域名 → 运行安装入口 → 打开管理页面 → 手机连接娃娃 → 将 MCP 地址接入原聊天**。小型包同时包含接收服务和 MCP，原前端与 MCP 可以部署在同一台服务器。
 

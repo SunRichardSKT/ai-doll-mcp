@@ -190,7 +190,8 @@ class ConnectionDiagnostics:
                 self.record(dict(entry, stage='unanswered', outcome=outcome))
 
 
-def create_private_remote(folder, origin=None, port=8771, profile='interaction', listen_host='127.0.0.1'):
+def create_private_remote(folder, origin=None, port=8771, profile='interaction', listen_host='127.0.0.1',
+                          browser_origin=None):
     if origin is not None:
         origin = normalize_public_origin(origin)
     if profile not in PROFILES or type(port) is not int or not 1024 <= port <= 65535:
@@ -206,7 +207,11 @@ def create_private_remote(folder, origin=None, port=8771, profile='interaction',
         authority = ('['+listen_host+']' if address.version == 6 else listen_host)+':'+str(port)
         gateway.settings.transport_security.allowed_hosts.append(authority)
         gateway.settings.transport_security.allowed_origins.append('http://'+authority)
-    app = PrivateAddressGate(gateway.streamable_http_app(), store, gateway.settings.transport_security)
+    inner = gateway.streamable_http_app()
+    if browser_origin:
+        from browser_mcp import browser_endpoint, site_origin
+        inner = browser_endpoint(inner, site_origin(browser_origin))
+    app = PrivateAddressGate(inner, store, gateway.settings.transport_security)
     return gateway, ConnectionDiagnostics(app, store, origin), store
 
 

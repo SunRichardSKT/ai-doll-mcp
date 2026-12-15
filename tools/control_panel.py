@@ -112,6 +112,12 @@ def pair_device(data):
 
 def worker(action, data):
     """Runs in the installed environment; credentials arrive on stdin, never argv."""
+    if action in ('sully-start', 'sully-stop'):
+        import sully_service
+        if action == 'sully-stop':
+            return sully_service.stop()
+        collector_start()
+        return sully_service.start(data.get('site'))
     if action.startswith('operit-'):
         import operit_service
         if action == 'operit-save':
@@ -175,6 +181,9 @@ def worker(action, data):
     if action == 'collector-stop':
         import secure_mcp
         import operit_service
+        import sully_service
+        if sully_service.status()['running']:
+            sully_service.stop(disable=False)
         operit_service.stop()
         secure_mcp.stop()
         return collector_stop()
@@ -313,6 +322,8 @@ class Panel:
             # Independent routes: a Secure error never blocks Operit or local config.
             if operit.get('enabled'):
                 restore('operit', 'operit-start')
+            if read_json(WORK / 'sully/settings-private.json', {}).get('enabled'):
+                restore('sully', 'sully-start')
             restore('client_config', 'client-config')
             if config.get('runtime_api_key'):
                 restore('secure', 'secure-repair' if action == 'repair-connection' else 'secure-start')
@@ -333,7 +344,7 @@ class Panel:
         allowed = {'install', 'pair', 'usb', 'usb-pair-wifi', 'discover', 'collector-start', 'collector-stop',
             'secure-save', 'secure-start', 'secure-repair', 'secure-stop', 'secure-status', 'secure-reset', 'collector-check',
             'client-config', 'claude-config', 'verify-chat', 'startup', 'tunnel-install', 'daily-start', 'repair-connection', 'ota',
-            'operit-save', 'operit-start', 'operit-stop', 'operit-status'}
+            'operit-save', 'operit-start', 'operit-stop', 'operit-status', 'sully-start', 'sully-stop'}
         if action not in allowed:
             raise ValueError('未知操作。')
         with self.lock:
@@ -376,6 +387,7 @@ class Panel:
             task, messages = dict(self.job), list(self.messages)
         import operit_service
         operit = operit_service.status()
+        import sully_service
         ports = []
         if self.ready:
             from serial.tools import list_ports
@@ -386,7 +398,8 @@ class Panel:
             secure_config=dict(configured=bool(cfg), tunnel_id=cfg.get('tunnel_id', ''),
                 profile=cfg.get('profile', 'interaction'), key_saved=bool(cfg.get('runtime_api_key'))),
             secure=self.secure, job=task, messages=messages,
-            project=str(ROOT), version=VERSION, profile_counts=PROFILE_COUNTS, operit=operit, serial_ports=ports)
+            project=str(ROOT), version=VERSION, profile_counts=PROFILE_COUNTS, operit=operit,
+            sully=sully_service.status(), serial_ports=ports)
 
 
 def make_handler(panel):
@@ -441,6 +454,12 @@ def make_handler(panel):
             if path == '/api/diagnostics':
                 # Structured state only: no raw exception log, history or credentials.
                 return self.send(200, panel.state())
+            if path == '/api/sully-connection':
+                import sully_service
+                try:
+                    return self.send(200, sully_service.connection())
+                except (OSError, ValueError, KeyError):
+                    return self.send(400, {'error': '请重新启动 SullyOS 连接。'})
             if path == '/api/operit-connection':
                 import operit_service
                 try:

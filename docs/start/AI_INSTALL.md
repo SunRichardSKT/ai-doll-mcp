@@ -10,7 +10,7 @@ Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端�
 
 - 一台 Windows 64 位电脑，能联网。
 - 已烧录并供电的娃娃；空白开发板先按 [一键烧录](QUICK_FLASH.md)。
-- [Windows完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip)，按本版Release的`SHA256SUMS.txt`校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。GitHub 的“Download ZIP”是源码，不能替代自带运行环境的完整包。
+- 使用 SullyOS 时下载 [Windows 适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Windows_v0.1.8_SullyOS.zip)，其他用户下载 [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip)，按本版Release的`SHA256SUMS.txt`校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。GitHub 的“Download ZIP”是源码，不能替代自带运行环境的完整包。
 
 ## 第一步：打开管理中心
 
@@ -35,6 +35,7 @@ Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端�
 
 | 你使用什么 | 接下来做什么 |
 | --- | --- |
+| SullyOS · 糯米机 | 粘贴 SullyOS 网页地址，启动本机连接，再将专用 MCP 地址填回 SullyOS。[绑定聊天](../integrations/OFFICIAL_CLIENTS.md#sullyos) |
 | Operit 安卓手机 |启动手机连接服务，下载工具包并导出连接，在手机导入；也可使用手机独立三步连接 |
 | ChatGPT | 电脑采集使用私有隧道；自有服务器可使用 HTTPS MCP 地址 |
 | Claude Desktop | 一键写入本机配置，保留其他服务；完全退出并重开 Claude |

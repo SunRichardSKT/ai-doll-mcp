@@ -4,6 +4,8 @@
 
 [第一代核心全连接说明书（PDF，14 页）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf)
 
+[SullyOS（糯米机）配置说明](docs/integrations/OFFICIAL_CLIENTS.md#sullyos) · [下载 Windows 或 Linux 适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1) · 一代 v0.1.8 无需刷机
+
 让 AI 感知娃娃上的触摸、局部温度和湿润变化，并通过手机或 MCP 客户端记录与互动。
 
 [![Release](https://img.shields.io/github/v/release/SunRichardSKT/ai-doll-mcp)](https://github.com/SunRichardSKT/ai-doll-mcp/releases/latest)
@@ -46,6 +48,7 @@
 | 客户端 | 可用连接方式 | 使用条件与入口 |
 | --- | --- | --- |
 | **Operit · 安卓** | 手机直连娃娃、电脑采集或服务器连接 | 手机直连时与娃娃处于同一局域网；支持绑定聊天、自动同步和触摸主动回复。[安装](docs/integrations/OPERIT_SETUP.md) |
+| **SullyOS · 糯米机** | 同一台 Windows 电脑用本机连接，手机用自有 HTTPS 服务器 | 在 MCP 设置中添加专用地址，启用并选择聊天。[配置步骤](docs/integrations/OFFICIAL_CLIENTS.md#sullyos) |
 | **ChatGPT · 官方网页版** | 电脑私有隧道，或自有服务器的 HTTPS MCP | 账号／工作区需开放自定义 MCP；电脑私有隧道另需隧道权限，并保持采集与隧道运行。[连接步骤](docs/integrations/OFFICIAL_CLIENTS.md#chatgpt) |
 | **Claude Desktop · 官方桌面版** | 本机 MCP（STDIO）；远程连接器使用 HTTPS | Windows 提供配置生成和一键合并；本机路线保持采集服务运行，远程连接器使用公网 HTTPS 443。[本机连接](docs/integrations/OFFICIAL_CLIENTS.md#claude-desktop本机连接) |
 | **Claude Code · 官方 CLI** | 本机 MCP（STDIO）或可达的 HTTP MCP | 安装 Claude Code；本机配置与运行 CLI 的系统对应，可用 `/mcp` 检查连接。[快速接入](#claude-code快速接入) |
@@ -112,6 +115,7 @@
 
 | 你的使用方式 | 下载 | 使用时需要运行 |
 | --- | --- | --- |
+| 使用 SullyOS（糯米机） | [Windows 适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Windows_v0.1.8_SullyOS.zip) 或 [Linux 适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Server_v0.1.8.tar.gz) | [按使用设备选择](docs/integrations/OFFICIAL_CLIENTS.md#sullyos)，手机连接需 HTTPS 服务器 |
 | 只有安卓手机，使用 Operit | [Operit 工具包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Operit.toolpkg) | 已烧录的娃娃和同一局域网内的手机 |
 | Windows 采集，接 Operit 或本地 MCP | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip) | 娃娃和运行采集服务的电脑 |
 | Windows 采集，接 ChatGPT | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip) | 娃娃、电脑采集服务和 Secure MCP Tunnel |

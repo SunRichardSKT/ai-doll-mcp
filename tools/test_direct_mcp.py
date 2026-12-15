@@ -98,6 +98,36 @@ class DirectMCPTests(unittest.IsolatedAsyncioTestCase):
                 await session.initialize()
                 self.assertEqual(len((await self.call(session, 'query_device_history'))['events']), 1)
 
+    async def test_sully_browser_access_is_scoped_to_one_origin_and_pairing(self):
+        ident = self.pair['id']
+        origin = 'https://sully.example'
+        entry = self.app.configure_sully(ident, origin + '/app/#chat')
+        self.assertEqual(entry['origin'], origin)
+        self.assertNotIn(self.app.mcp_token, entry['url'])
+        self.assertNotIn(origin, self.app.origins)
+        self.assertEqual(self.app.configure_sully(ident, origin)['url'], entry['url'])
+        other = self.app.pair('第二台')
+        preflight = {'Origin':origin, 'Access-Control-Request-Method':'POST',
+                     'Access-Control-Request-Headers':'content-type,mcp-protocol-version,mcp-session-id'}
+        async with httpx.AsyncClient(trust_env=False, headers={'Origin':origin}) as client:
+            response = await client.options(entry['url'], headers=preflight)
+            self.assertEqual(response.headers['access-control-allow-origin'], origin)
+            denied = await client.post(entry['url'], headers={'Origin':'https://other.example'}, json={})
+            self.assertEqual(denied.status_code, 403)
+            self.assertNotIn('access-control-allow-origin', denied.headers)
+            self.assertEqual((await client.post(entry['url'].replace(ident, other['id']), json={})).status_code, 404)
+            self.assertEqual((await client.post(self.url, json={})).status_code, 404)
+            async with streamable_http_client(entry['url'], http_client=client) as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    self.assertEqual(len((await session.list_tools()).tools), 19)
+                    self.assertTrue((await self.call(session, 'doll_get_status'))['online'])
+            replacement = self.app.configure_sully(ident, 'http://localhost:5173')
+            self.assertNotEqual(replacement['url'], entry['url'])
+            self.assertEqual((await client.options(entry['url'], headers=preflight)).status_code, 404)
+            self.app.configure_sully(ident, '')
+            self.assertEqual((await client.post(replacement['url'], json={})).status_code, 404)
+
     async def test_invalid_url_origin_revocation_and_bearer(self):
         async with httpx.AsyncClient(trust_env=False) as client:
             for url in (self.url.replace(self.app.mcp_token, '0'*64),

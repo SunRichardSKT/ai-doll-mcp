@@ -19,6 +19,7 @@ from mcp.types import ToolAnnotations
 from pydantic import StrictInt
 import uvicorn
 from companion_experience import TOOLS as EXPERIENCE_TOOLS, NATURAL_INSTRUCTIONS
+from browser_mcp import browser_endpoint
 
 PROFILES = {
     'status': ('get_installation_status', 'doll_get_status'),
@@ -200,9 +201,9 @@ def create_mcp(app, profile='interaction', port=8782):
         bearer = headers.get(b'authorization', b'').decode('latin1')
         token = match[1] if match and match[1] else bearer.removeprefix('Bearer ') if bearer.startswith('Bearer ') else ''
         origin = headers.get(b'origin', b'').decode('latin1')
-        valid = match and token and hmac.compare_digest(token, app.mcp_token)
-        if origin and origin not in app.origins:
-            valid = False
+        valid = match and token and token.isascii() and hmac.compare_digest(token, app.mcp_token)
+        site = app.sully_origin(match[2], match[1]) if match and match[1] and not valid else None
+        valid = site or (valid and (not origin or origin in app.origins))
         if valid:
             try:
                 app.resolve(match[2])
@@ -214,7 +215,8 @@ def create_mcp(app, profile='interaction', port=8782):
         context = PAIRING.set(match[2])
         try:
             clean = dict(scope, path='/mcp', raw_path=b'/mcp')
-            return await inner(clean, receive, send)
+            target = browser_endpoint(inner, site) if site else inner
+            return await target(clean, receive, send)
         finally:
             PAIRING.reset(context)
 

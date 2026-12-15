@@ -20,6 +20,7 @@
 | 已烧录的娃娃＋安卓手机 | [Operit 首次配对](integrations/OPERIT_NO_PC.md#只有安卓手机没有电脑和服务器) |
 | Windows 电脑采集 | [首次安装](start/AI_INSTALL.md) |
 | 自有 Linux 服务器 | [服务器部署](integrations/REMOTE_SERVER_SETUP.md) · [本机接收](integrations/SERVER_QUICKSTART.md) |
+| SullyOS（糯米机） | [下载适配包、生成专用地址并绑定角色或群聊](integrations/OFFICIAL_CLIENTS.md#sullyos) |
 | ChatGPT 或其他 MCP 客户端 | [选择连接方式](start/MCP_TRANSPORT_DECISION.md) · [ChatGPT 隧道](integrations/SECURE_MCP.md) |
 
 安装后，依次完成[家庭 Wi-Fi 配网](daily/WIFI_CONNECTION.md)、[端口设置](daily/SENSOR_CHANNELS.md)和[压力校准](daily/CALIBRATION_AND_DAILY_MODE.md)。
