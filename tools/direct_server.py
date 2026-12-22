@@ -149,16 +149,27 @@ class Device:
                         result=json.loads(row['result']) if row['result'] else None)
 
     def receive(self, body):
-        batch, snapshot = body['batch'], body['snapshot']
+        batch, snapshot = body['batch'], body.get('snapshot')
+        compact = body.get('compact', False)
+        status = snapshot.get('status') if isinstance(snapshot, dict) else None
         if (not isinstance(batch, dict) or not isinstance(snapshot, dict) or
+                type(compact) is not bool or not isinstance(status, dict) or
                 not isinstance(batch.get('events'), list) or len(batch['events']) > 24 or
-                snapshot.get('status', {}).get('device_id') != batch.get('device_id') or
-                snapshot['status'].get('boot_id') != batch.get('boot_id')):
+                status.get('device_id') != batch.get('device_id') or status.get('boot_id') != batch.get('boot_id')):
             raise ValueError('Invalid batch or snapshot identity')
-        for field in ('channels', 'capabilities', 'values', 'operating_mode'):
-            if not isinstance(snapshot.get(field), dict):
-                raise ValueError('Missing device snapshot field: '+field)
         with self.incoming:
+            if compact:
+                previous = self.snapshot()
+                previous_status = previous.get('status', {})
+                if any(previous_status.get(key) != status.get(key) for key in ('device_id', 'boot_id', 'firmware')):
+                    raise ValueError('Full device snapshot required')
+                updates = {field: snapshot[field] for field in ('values', 'calibration') if field in snapshot}
+                if any(not isinstance(value, dict) for value in updates.values()):
+                    raise ValueError('Invalid compact device readings')
+                snapshot = dict(previous, status=status, **updates)
+            for field in ('channels', 'capabilities', 'values', 'operating_mode'):
+                if not isinstance(snapshot.get(field), dict):
+                    raise ValueError('Missing device snapshot field: '+field)
             # Nothing may be acknowledged until validation and archive commit
             # have succeeded. Companion owns transactional event/outbox dedup.
             self.c.ingest(batch)
@@ -167,7 +178,7 @@ class Device:
                 self.c.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)',
                                   ('remote_snapshot', json.dumps(snapshot, ensure_ascii=False)))
                 for tool, field in DEVICE_READS.items():
-                    if tool in ('get_channel_config', 'get_channel_capabilities'):
+                    if not compact and tool in ('get_channel_config', 'get_channel_capabilities'):
                         self.c.db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)',
                             ('cached_'+tool, json.dumps(dict(data=snapshot[field], saved_at=now))))
                 acknowledged = []
@@ -193,7 +204,7 @@ class Device:
                 self.c.maintenance_error = None
             except Exception:
                 self.c.maintenance_error = 'History retention unavailable; archive preserved'
-            return dict(accepted=True, boot_id=batch['boot_id'],
+            return dict(accepted=True, compact_exchange=True, boot_id=batch['boot_id'],
                         storage_epoch=batch.get('event_storage', {}).get('storage_epoch'),
                         storage_cursor=batch.get('storage_cursor', 0), next_cursor=batch['next_cursor'],
                         unix_time_ms=round(time.time()*1000), commands=commands, acknowledged_commands=acknowledged)
@@ -344,6 +355,8 @@ class DirectServer:
 
 def handler_for(app):
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
         def log_message(self, *_):
             pass
 
@@ -365,8 +378,14 @@ def handler_for(app):
             local = 'http://'+self.headers.get('Host', '')
             return origin in app.origins or (not app.public_url and origin == local)
 
-        def begin_response(self, code, mime='application/json; charset=utf-8', length=None):
+        def begin_response(self, code, mime='application/json; charset=utf-8', length=None, keep_exchange=False):
             self.send_response(code)
+            # Only a complete successful exchange can reuse the socket. Other
+            # routes (including SSE and rejected bodies) keep closing on response.
+            if keep_exchange and not self.close_connection:
+                self.connection.settimeout(12)
+            else:
+                self.send_header('Connection', 'close')
             self.send_header('Content-Type', mime)
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
@@ -379,9 +398,9 @@ def handler_for(app):
             if length is not None:
                 self.send_header('Content-Length', str(length))
 
-        def send(self, code, value):
+        def send(self, code, value, keep_exchange=False):
             raw = json.dumps(value, ensure_ascii=False).encode()
-            self.begin_response(code, length=len(raw))
+            self.begin_response(code, length=len(raw), keep_exchange=keep_exchange)
             self.end_headers()
             self.wfile.write(raw)
 
@@ -515,7 +534,7 @@ def handler_for(app):
             path = urlsplit(self.path).path
             try:
                 if path == '/api/device/exchange':
-                    return self.send(200, app.receive(self.token(), self.body()))
+                    return self.send(200, app.receive(self.token(), self.body()), keep_exchange=True)
                 if not self.origin_ok():
                     return self.send(403, {'error': 'Origin not allowed'})
                 if path == '/api/connect':

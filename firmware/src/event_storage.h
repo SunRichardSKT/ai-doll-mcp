@@ -11,7 +11,9 @@ static uint64_t eventDiskIds[EVENT_DISK_CAP]={};
 static size_t eventDiskCount=0;
 static uint64_t eventNextId=0,eventReservedEnd=0,eventAcked=0;
 static uint64_t eventLost=0,eventCorrupt=0,eventWriteFailures=0;
-static bool eventStorageReady=false,eventClockSynced=false;
+#include "event_clock.h"
+static bool eventStorageReady=false;
+static EventClock eventClock;
 static String eventStorageEpoch,eventStorageError="not_initialized";
 static ArchiveLeaseState archiveLease;
 static bool archiveServerReserved=false;
@@ -43,7 +45,9 @@ static bool releaseArchiveLease(JsonVariantConst args,JsonObject out,String &err
 }
 
 static uint64_t deviceWallTime(){
- if(!eventClockSynced)return 0;
+ return eventClock.at(touchNow());
+}
+static uint64_t systemWallTime(){
  timeval now;gettimeofday(&now,nullptr);
  return now.tv_sec>=1704067200LL?(uint64_t)now.tv_sec*1000+now.tv_usec/1000:0;
 }
@@ -156,7 +160,7 @@ static void eventStorageStatus(JsonObject out){
  out["pending_records"]=eventDiskCount;out["max_records"]=EVENT_DISK_CAP;out["max_record_bytes"]=EVENT_FILE_MAX;
  out["lost_records"]=eventLost;out["corrupt_records"]=eventCorrupt;out["write_failures_since_boot"]=eventWriteFailures;
  out["filesystem_bytes"]=eventStorageReady?LittleFS.totalBytes():0;out["filesystem_used_bytes"]=eventStorageReady?LittleFS.usedBytes():0;
- out["clock_synced"]=eventClockSynced;out["device_time_ms"]=deviceWallTime();out["outputs_replay"]=false;
+ out["clock_synced"]=eventClock.synced();out["device_time_ms"]=deviceWallTime();out["outputs_replay"]=false;
 }
 static void __attribute__((noinline)) readEventBacklog(JsonObject out,const String &lease=""){
  JsonArray entries=out["persistent_events"].to<JsonArray>();uint64_t cursor=0;
@@ -186,11 +190,12 @@ static bool acknowledgeStoredEvents(JsonVariantConst arguments,String &error){
  }
  eventAcked=max(eventAcked,cursor);return true;
 }
+static bool validDeviceTime(uint64_t ms){return ms>=1704067200000ULL&&ms<=4102444800000ULL;}
 static bool syncDeviceClock(JsonVariantConst arguments,String &error){
  if(!arguments["unix_time_ms"].is<uint64_t>()||arguments["boot_id"].as<String>()!=touchBoot){error="Current boot and unix_time_ms integer required";return false;}
  uint64_t ms=arguments["unix_time_ms"].as<uint64_t>();
- if(ms<1704067200000ULL||ms>4102444800000ULL){error="Time must be within 2024..2100 UTC";return false;}
+ if(!validDeviceTime(ms)){error="Time must be within 2024..2100 UTC";return false;}
  timeval now={(time_t)(ms/1000),(suseconds_t)((ms%1000)*1000)};
  if(settimeofday(&now,nullptr)){error="Clock update failed";return false;}
- eventClockSynced=true;return true;
+ eventClock.observe(touchNow(),ms);return true;
 }

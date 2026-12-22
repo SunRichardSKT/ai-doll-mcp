@@ -16,13 +16,13 @@ from .input_observations import pressure_observations
 
 from .version import BRIDGE_VERSION as VERSION
 DEFAULT_QUIET = dict(enabled=False, start='23:00', end='07:00', timezone='Asia/Shanghai')
-DEFAULT_POLICY = dict(merge_ms=300, cooldown_ms=1500, max_age_sec=30,
+DEFAULT_POLICY = dict(merge_ms=300, cooldown_ms=1500, max_age_sec=30, backlog_sec=5,
                       allow_simulation=True, temperature_enabled=False, wetness_enabled=False,
                       temperature_delta_c=1.0, motion_enabled=False, switch_enabled=False, notify_pressure_patterns=False,
                       long_press_ms=1500, tap_max_ms=600, tap_gap_ms=600,
                       simultaneous_ms=300, quiet_hours=DEFAULT_QUIET)
 DEFAULT_FEEDBACK = dict(tone='温柔自然', max_characters=160, language='zh-CN',
-                        preferred_address='', avoid_phrases=[])
+                        preferred_address='', avoid_phrases=[], reply_prompt='')
 
 
 def text(value, field, maximum=128):
@@ -35,7 +35,7 @@ def validated_policy(value):
     if not isinstance(value, dict) or set(value)-set(DEFAULT_POLICY):
         raise ValueError('Unknown feedback policy fields')
     result = dict(DEFAULT_POLICY, **value)
-    for k, lo, hi in [('merge_ms', 0, 1000), ('cooldown_ms', 0, 30000), ('max_age_sec', 1, 120),
+    for k, lo, hi in [('merge_ms', 0, 1000), ('cooldown_ms', 0, 30000), ('max_age_sec', 1, 120), ('backlog_sec', 1, 120),
                       ('long_press_ms', 500, 30000), ('tap_max_ms', 50, 2000),
                       ('tap_gap_ms', 50, 5000), ('simultaneous_ms', 0, 1000)]:
         if type(result[k]) is not int or not lo <= result[k] <= hi:
@@ -83,6 +83,9 @@ def validated_feedback(value):
         raise ValueError('max_characters must be 20..2000')
     if not isinstance(result['preferred_address'], str) or len(result['preferred_address']) > 80:
         raise ValueError('preferred_address must be text up to 80 characters')
+    if not isinstance(result['reply_prompt'], str) or len(result['reply_prompt']) > 4000:
+        raise ValueError('reply_prompt must be text up to 4000 characters')
+    result['reply_prompt'] = result['reply_prompt'].strip()
     if not isinstance(result['avoid_phrases'], list) or len(result['avoid_phrases']) > 20:
         raise ValueError('avoid_phrases must contain at most 20 phrases')
     for phrase in result['avoid_phrases']:text(phrase, 'avoid_phrases entry', 100)

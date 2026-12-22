@@ -269,7 +269,7 @@ DOCS = (
     'start/MCP_TRANSPORT_DECISION.md',
     'start/QUICK_FLASH.md',
 )
-SOURCE = ('device_tools.json', 'remote_uplink.h', 'expansion_inputs.h', 'resistive_inputs.h', 'ota_update.h', 'event_storage.h', 'event_integrity.h', 'lab_main.cpp', 'device_page.h', 'setup_page.h', 'touch_events.h', 'network_state.h', 'network_policy.h',
+SOURCE = ('device_tools.json', 'remote_uplink.h', 'expansion_inputs.h', 'resistive_inputs.h', 'ota_update.h', 'event_storage.h', 'event_clock.h', 'event_integrity.h', 'lab_main.cpp', 'device_page.h', 'setup_page.h', 'touch_events.h', 'network_state.h', 'network_policy.h',
           'channel_devices.h', 'channel_rpc.h', 'pressure_calibration.h', 'device_discovery.h', 'archive_lease.h')
 PREBUILT = ('firmware.bin', 'bootloader.bin', 'partitions.bin', 'boot_app0.bin', 'FLASH_MANIFEST.json', 'README.md')
 SHARED_SOURCE = ('src/ai_doll/__init__.py', 'src/ai_doll/core/__init__.py', 'src/ai_doll/core/version.py', 'src/ai_doll/core/body_combinations.py',
@@ -366,12 +366,12 @@ def server_package(delivery, operit_package=None):
     vendor = ROOT/'clients/operit/vendor'
     for asset in ('qrcodegen.js', 'qrcodegen.LICENSE', 'SOURCES.json'):
         contents['clients/operit/vendor/'+asset] = (vendor/asset).read_bytes()
-    for name in ('docs/ai/AI_GUIDE.md', 'docs/ai/gen1.json', 'docs/reports/VALIDATION.md', 'docs/reports/ONBOARDING_013.md'):
+    for name in ('docs/ai/AI_GUIDE.md', 'docs/ai/gen1.json', 'docs/developers/DIRECT_SERVER.md', 'docs/reports/VALIDATION.md', 'docs/reports/ONBOARDING_013.md'):
         contents[name] = (ROOT/name).read_bytes()
     contents['docs/README.md'] = ('# Linux服务包教程\n\n'
         '[远程部署](integrations/REMOTE_SERVER_SETUP.md) · [Operit免电脑使用](integrations/OPERIT_NO_PC.md) · '
         '[Operit设置](integrations/OPERIT_SETUP.md) · [自然陪伴](daily/NATURAL_COMPANION.md)\n\n'
-        '[本版说明](../CHANGELOG.md) · [AI使用说明书](ai/AI_GUIDE.md) · [检查记录](reports/VALIDATION.md)\n\n'
+        '[本版说明](../CHANGELOG.md) · [AI使用说明书](ai/AI_GUIDE.md) · [直传协议与延迟排查](developers/DIRECT_SERVER.md) · [检查记录](reports/VALIDATION.md)\n\n'
         '[完整教程目录](https://github.com/SunRichardSKT/ai-doll-mcp/blob/main/docs/README.md)\n').encode()
     contents['README.md'] = ('# AI Doll Linux 服务包\n\n'
         f'v{VERSION}；从解压目录运行安装入口，保留原部署数据。\n\n'
@@ -445,7 +445,7 @@ def pcb_files():
     return files
 
 
-def main(include_factory=False):
+def main(include_factory=False, software_only=False):
     from check_firmware import check
     from package_operit import build as build_operit
     check()
@@ -457,15 +457,17 @@ def main(include_factory=False):
     firmware_readme = (f'# AI Doll 固件 · v{VERSION}\n\n'
                        '第一代 ESP32-C3 配套固件，支持压力、10 kΩ B3950 温度、湿润感应片和干接点。'
                        '在温度端口可添加自定义曲线，湿润片可单独触发。\n\n'
-                       '[镜像与地址](firmware/prebuilt/README.md) · [OTA 升级](docs/daily/OTA_UPDATE.md)\n')
+                       '[镜像与地址](firmware/prebuilt/README.md) · [OTA 升级](docs/daily/OTA_UPDATE.md) · '
+                       f'[本版对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v{VERSION})\n')
     firmware_files = [ROOT/'firmware/prebuilt'/name for name in PREBUILT] + [ROOT/'LICENSE', ROOT/'docs/daily/OTA_UPDATE.md']
     outputs.append(package(delivery/f'AI_Doll_Firmware_v{VERSION}.zip', firmware_files, firmware_readme, f'doll-lab-{VERSION}'))
-    pcb = pcb_files()
+    pcb = [] if software_only else pcb_files()
     if pcb:
         outputs.append(package(delivery/PCB_PACKAGE, pcb, PCB_README, f'ai-doll-pcb-{VERSION}'))
     outputs.append(server_output)
     outputs.append(dict(phone_package, bytes=(delivery/phone_package['file']).stat().st_size))
-    for name in (f'AI_Doll_Enclosures_v{VERSION}.zip', f'AI_Doll_Stacked_Enclosure_v{VERSION}.zip'):
+    enclosure_packages = () if software_only else (f'AI_Doll_Enclosures_v{VERSION}.zip', f'AI_Doll_Stacked_Enclosure_v{VERSION}.zip')
+    for name in enclosure_packages:
         path = delivery/name
         with zipfile.ZipFile(path) as archive:
             manifest = json.loads(archive.read('MANIFEST.json'))
@@ -506,7 +508,7 @@ def main(include_factory=False):
         who, action = purposes[item['file']]
         readme += f"| [{item['file']}](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v{VERSION}/{item['file']}) · {item['bytes']/1048576:.2f} MiB | {who} | {action} |\n"
     readme += '\nOperit 无需为了取得手机工具包下载 Windows 包。服务器管理页可导出连接文件、连接码与临时二维码；仅手机模式默认从设备热点读取，不要求实体标签。原电脑入口继续兼容，完整包内含相同工具包。[统一安装](../docs/integrations/OPERIT_SETUP.md) · [免电脑指南](../docs/integrations/OPERIT_NO_PC.md)。\n'
-    readme += '\nWindows包内置Python。Linux小型包不含Windows运行环境，由容器准备。PCB包保留第一代最终版与已制板参考资料；按[硬件目录](../hardware/gen1/pcb/README.md)区分版本，第一代最终版见[锁扣插座板](../hardware/gen1/pcb/candidates/c3-socket-20261105/README.md)。\n\n'
+    readme += '\nWindows 完整包内置 Python。Linux 服务包由容器准备运行环境。第一代主板资料见[硬件目录](../hardware/gen1/pcb/README.md)，最终版见[锁扣插座板](../hardware/gen1/pcb/candidates/c3-socket-20261105/README.md)。\n\n'
     readme += '[Windows 首次安装](../docs/start/AI_INSTALL.md) · [远程部署](../docs/integrations/REMOTE_SERVER_SETUP.md) · [给 AI 的执行指南](../docs/ai/AI_GUIDE.md) · [全部文档](../docs/README.md)\n\n'
     readme += '## 许可\n\n软件 AGPL-3.0-only，硬件 CERN-OHL-S-2.0，第三方资源保留各自声明。具体适用范围见 [项目许可](../LICENSING.md)。\n\n'
     readme += f'## 如何校验发布包\n\n使用本版 Release 附带的固定清单，不混用旧版或 main 的滚动清单。\n\n[DELIVERY_MANIFEST.json](DELIVERY_MANIFEST.json) 与 [SHA256SUMS.txt](SHA256SUMS.txt) 记录哈希；ZIP / TAR 内的 MANIFEST.json 记录逐文件校验，ToolPkg 使用 CHECKSUMS.json。Linux 包另有同目录 `.sha256`。\n\n'
@@ -522,4 +524,6 @@ def main(include_factory=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--include-factory', action='store_true', help='Add the audited factory archive to the release manifest')
-    main(parser.parse_args().include_factory)
+    parser.add_argument('--software-only', action='store_true', help='Package the software, firmware and Operit without regenerating hardware archives')
+    args = parser.parse_args()
+    main(args.include_factory, args.software_only)

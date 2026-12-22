@@ -1,6 +1,6 @@
 # 选择 AI 平台并完成连接
 
-一代 v0.1.8 · 本页说明项目提供的接入方式。客户端当前账号可用的连接入口和权限以实际界面为准。完成接入后核对设备 ID 与当前聊天的工具调用。
+一代 v0.1.9 · 本页说明项目提供的接入方式。客户端当前账号可用的连接入口和权限以实际界面为准。完成接入后核对设备 ID 与当前聊天的工具调用。
 
 先给娃娃配网，再按正在使用的应用选择连接方式。Windows 管理中心第3步分别提供以下入口；已有选择会保留。
 
@@ -21,12 +21,12 @@
 
 ## SullyOS
 
-一代 ESP32-C3 已装 v0.1.8 时无需刷机。原版软件没有「SullyOS · 糯米机」入口，请按打开 SullyOS 的设备选择一个[适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1)，用同一发布页的 [SHA256SUMS.txt](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/SHA256SUMS.txt) 校验。
+v0.1.9 的 Windows 和 Linux 完整包都支持「SullyOS · 糯米机」入口。按打开 SullyOS 的设备选择配套包，并用同版 [SHA256SUMS.txt](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/SHA256SUMS.txt) 校验。
 
 | 在哪里使用 SullyOS | 下载和准备 |
 | --- | --- |
-| 采集娃娃数据的 Windows 电脑 | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Windows_v0.1.8_SullyOS.zip)，完整解压。升级前退出旧服务，保留原配置、历史和校准数据。 |
-| 手机、平板或另一台电脑 | 自备 HTTPS 域名和 Linux 服务器，下载 [Linux 服务包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Server_v0.1.8.tar.gz) 和[配套校验文件](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Server_v0.1.8.tar.gz.sha256)。 |
+| 采集娃娃数据的 Windows 电脑 | [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Code_v0.1.9.zip)，完整解压。升级前退出旧服务，保留原配置、历史和校准数据。 |
+| 手机、平板或另一台电脑 | 自备 HTTPS 域名和 Linux 服务器，下载 [Linux 服务包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Server_v0.1.9.tar.gz) 和[配套校验文件](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Server_v0.1.9.tar.gz.sha256)。 |
 
 **先复制网页地址，再复制专用 MCP 地址。** 把浏览器地址栏里的 SullyOS 网址填到 AI Doll，例如 `https://sully.example/chat`。AI Doll 只保存协议、主机和端口。把 AI Doll 生成的专用地址填回 SullyOS。
 

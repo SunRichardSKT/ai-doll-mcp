@@ -145,6 +145,7 @@ class Companion:
         device, boot = batch['device_id'], batch['boot_id']
         with self.lock, self.db:
             self.expire(received)
+            backlog_ms = self.bridge.preferences()['policy']['backlog_sec'] * 1000
             row = self.db.execute('SELECT * FROM boots WHERE device=? AND boot=?', (device, boot)).fetchone()
             offset = row['offset'] if row and row['offset'] is not None else received-batch['uptime_ms']/1000
             cursor = row['cursor'] if row else 0
@@ -176,7 +177,9 @@ class Companion:
                     anchor = offset if event_boot==boot else (prior['offset'] if prior else None)
                     event = dict(event,storage_id=ident,storage_epoch=epoch,boot_id=event_boot)
                     at, quality = self.event_time(event,anchor)
-                    replay = (event_boot!=boot or not 0<=batch['uptime_ms']-event.get('uptime_ms',0)<=5000)
+                    queue_age = batch['uptime_ms'] - event['uptime_ms'] if event_boot == boot else None
+                    replay = queue_age is None or not 0 <= queue_age <= backlog_ms
+                    event['queue_age_ms'] = queue_age if queue_age is not None and queue_age >= 0 else None
                     event.update(time_quality=quality,delivery_quality='offline_replay' if replay else 'live',received_at=received)
                     self.archive_event(device,event_boot,event,at,received)
                     if not prior and event_boot!=boot:
@@ -203,7 +206,9 @@ class Companion:
                 at, quality = self.event_time(event,offset)
                 event=dict(event,time_quality=quality,received_at=received)
                 if storage is not None:
-                    replay=not 0<=batch['uptime_ms']-event['uptime_ms']<=5000
+                    queue_age = batch['uptime_ms'] - event['uptime_ms']
+                    replay = not 0 <= queue_age <= backlog_ms
+                    event['queue_age_ms'] = queue_age if queue_age >= 0 else None
                     event['delivery_quality']='offline_replay' if replay else 'live'
                 self.archive_event(device,boot,event,at,received)
             self.db.execute('INSERT OR REPLACE INTO boots VALUES(?,?,?,?)',
@@ -522,6 +527,10 @@ class Companion:
                     result = self.device_history(**args) if name == 'get_interaction_device_events' else self.history(**args)
                     result['session'] = session
                     result['session_closed'] = session['ended'] is not None
+                    if name == 'get_interaction_device_events':
+                        preferences = self.bridge.preferences()
+                        result['feedback'] = preferences['feedback']
+                        result['response_policy'] = {'max_age_sec': preferences['policy']['max_age_sec']}
                     if result['session_closed']:
                         result['events' if name == 'get_interaction_device_events' else 'touches'] = []
                         result.update(next_cursor=args.get('after',0), has_more=False)

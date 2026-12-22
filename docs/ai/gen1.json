@@ -1,15 +1,15 @@
 {
   "generation": 1,
   "mcu": "ESP32-C3",
-  "reference_release": "v0.1.8",
+  "reference_release": "v0.1.9",
   "guide": "AI_GUIDE.md",
-  "release_url": "https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8",
+  "release_url": "https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9",
   "manual_pdf": "https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf",
   "assets": {
-    "windows": "AI_Doll_Code_v0.1.8.zip",
-    "linux": "AI_Doll_Server_v0.1.8.tar.gz",
+    "windows": "AI_Doll_Code_v0.1.9.zip",
+    "linux": "AI_Doll_Server_v0.1.9.tar.gz",
     "operit": "AI_Doll_Operit.toolpkg",
-    "firmware": "AI_Doll_Firmware_v0.1.8.zip",
+    "firmware": "AI_Doll_Firmware_v0.1.9.zip",
     "checksums": "SHA256SUMS.txt"
   },
   "runtime_discovery_required": true,

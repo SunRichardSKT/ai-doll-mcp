@@ -1,6 +1,6 @@
 # Windows 首次安装与 AI 接入
 
-一代 v0.1.8 首装按 USB 连接和设备联网状态继续。已有配对先核对设备 ID 与最后同步时间。AI 协助时按[执行顺序](../ai/AI_GUIDE.md)检查每一步。
+一代 v0.1.9 首装按 USB 连接和设备联网状态继续。已有配对先核对设备 ID 与最后同步时间。AI 协助时按[执行顺序](../ai/AI_GUIDE.md)检查每一步。
 
 Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端。安装分为启动、连接设备、接入 AI 三步。[教程目录](../README.md)
 
@@ -10,7 +10,7 @@ Windows 电脑采集并保存触摸记录，通过 MCP 提供给聊天客户端�
 
 - 一台 Windows 64 位电脑，能联网。
 - 已烧录并供电的娃娃；空白开发板先按 [一键烧录](QUICK_FLASH.md)。
-- 使用 SullyOS 时下载 [Windows 适配包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8-sully.1/AI_Doll_Windows_v0.1.8_SullyOS.zip)，其他用户下载 [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Code_v0.1.8.zip)，按本版Release的`SHA256SUMS.txt`校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。GitHub 的“Download ZIP”是源码，不能替代自带运行环境的完整包。
+- 下载 [Windows 完整包](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Code_v0.1.9.zip)，按同版 `SHA256SUMS.txt` 校验后完整解压，保留 `python/`、`src/`、`tools/`、`clients/`、`delivery/`。SullyOS 入口也包含在完整包里。
 
 ## 第一步：打开管理中心
 

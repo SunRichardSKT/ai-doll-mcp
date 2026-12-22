@@ -1,6 +1,6 @@
 # 后续开发计划
 
-[教程目录](../README.md) · [当前公开版本 v0.1.8](../../CHANGELOG.md) · [硬件代际](../../hardware/README.md)
+[教程目录](../README.md) · [当前公开版本 v0.1.9](../../CHANGELOG.md) · [硬件代际](../../hardware/README.md)
 
 ## 第一代维护：全部ESP32-C3方案
 

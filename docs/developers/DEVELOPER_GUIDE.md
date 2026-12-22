@@ -2,7 +2,7 @@
 
 从源码构建固件、维护服务与接口，并生成交付包。[教程目录](../README.md) · [完整包安装](../start/AI_INSTALL.md)
 
-当前一代 C3 固件为 **0.1.8**，配套软件为 **0.1.8**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
+当前一代 C3 固件为 **0.1.9**，配套软件为 **0.1.9**。[固件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9) · [软件下载](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9) · [更新说明](../../CHANGELOG.md)。源码中的 `delivery/` 保存下载入口和校验元数据，安装包在 GitHub Releases。
 
 ## 项目结构
 
@@ -92,11 +92,11 @@ Node / Playwright 页面测试需要开发者另装对应环境，运行 `tools/
 .\.venv\Scripts\python.exe -X utf8 tools/build_portable_python.py
 .\.venv\Scripts\python.exe -X utf8 hardware/gen1/enclosure/package_enclosures.py --output delivery/AI_Doll_Enclosures_v0.1.5.zip --stacked-output delivery/AI_Doll_Stacked_Enclosure_v0.1.5.zip
 .\.venv\Scripts\python.exe -X utf8 tools/package_companion.py
-.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Code_v0.1.8.zip
-.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Server_v0.1.8.tar.gz
+.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Code_v0.1.9.zip
+.\.venv\Scripts\python.exe -X utf8 tools/audit_delivery.py delivery/AI_Doll_Server_v0.1.9.tar.gz
 .\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --repository .
-.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Code_v0.1.8.zip
-.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Server_v0.1.8.tar.gz
+.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Code_v0.1.9.zip
+.\.venv\Scripts\python.exe -X utf8 tools/check_documentation.py --archive delivery/AI_Doll_Server_v0.1.9.tar.gz
 ```
 
 `build_portable_python.py` 从官方 CPython 和固定 wheel 构建 Windows x64 运行环境，需要联网。已有完整运行环境时先验证并复用，不要再次覆盖运行中的 `python/`；确需重建时，在停止本项目服务后，将整个已有 `python/` 移到项目内明确的备份位置，再恢复源码的 README、许可和版本元数据后构建。不要打包开发用 `.venv`。
@@ -149,7 +149,7 @@ Claude Code 本机配置通过 `tools/install_companion_mcp.py --client claude_c
 
 `tools/check_firmware.py` 在导出及完整打包时也执行，保持原历史分区和双OTA槽。每日手机JSON为128条间隔的兼容检查点，已提交归档段保留全部尾部记录；不能只拷贝日文件作完整导出。设置／任务副本校验用于恢复，不承诺文件系统fsync或物理断电安全。详见[0.1.1修订](../../CHANGELOG.md)。
 
-## 一代 v0.1.8 固件资源与工具清单
+## 一代 v0.1.9 固件资源与工具清单
 
 `device_tools.json`是设备工具元数据的唯一编辑入口；修改后重新构建，不手工维护生成头文件。`channel_rpc.h`只将Flash内元数据交给真实JSON序列化器，分发在`lab_main.cpp`，需要同时维护协议与处理函数。`test_firmware_tools.py`在已有ArduinoJson头文件后编译生产函数并用MCP SDK核对输出，CI固件任务会先安装固定库并编译完整应用。
 

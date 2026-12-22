@@ -2,7 +2,7 @@
 
 [教程目录](../README.md)
 
-本页适用于 v0.1.8 正式版的 Windows 采集路线。完成 [首次安装](../start/AI_INSTALL.md)后，每天给娃娃供电、双击 **AI_Doll.cmd**，继续使用原来的 AI 聊天。Operit 的电脑、服务器和手机直连路线分别见 [统一指南](../integrations/OPERIT_SETUP.md)。
+本页适用于 v0.1.9 正式版的 Windows 采集路线。完成 [首次安装](../start/AI_INSTALL.md)后，每天给娃娃供电、双击 **AI_Doll.cmd**，继续使用原来的 AI 聊天。Operit 的电脑、服务器和手机直连路线分别见 [统一指南](../integrations/OPERIT_SETUP.md)。
 
 ## 首次配网
 

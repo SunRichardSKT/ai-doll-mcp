@@ -1,7 +1,7 @@
 /* Presentation-only configuration. Hardware editor remains separate. */
 (async()=>{
   const section=document.createElement('section');section.id='feedback';
-  section.innerHTML='<h2>日常陪伴</h2><p>继续原聊天的人设和话题，触摸自然融入回复。</p><label><input id="chatIntegration" type="checkbox"> 聊天时融入近期触摸</label><br><label><input id="proactiveFeedback" type="checkbox"> 允许触摸主动回应</label><p class="muted">主动开关不会自行启动聊天，仍需在支持事件的宿主中绑定当前聊天。普通 Chat 不承诺空闲唤醒。</p><label>语气 <input id="companionTone"></label><label>称呼 <input id="companionAddress"></label><button id="saveCompanionExperience">保存陪伴偏好</button><p id="experienceNote" role="status"></p>';
+  section.innerHTML='<h2>日常陪伴</h2><p>继续原聊天的人设和话题，触摸自然融入回复。</p><label><input id="chatIntegration" type="checkbox"> 聊天时融入近期触摸</label><br><label><input id="proactiveFeedback" type="checkbox"> 允许触摸主动回应</label><p class="muted">主动开关仍需在支持事件的宿主中绑定当前聊天。</p><label>设备积压上限（秒） <input id="companionBacklog" type="number" min="1" max="120" step="1"></label><p class="muted">事件在设备端排队超过该时长时，归入离线回放。</p><label>触摸回应有效期（秒） <input id="companionMaxAge" type="number" min="1" max="120" step="1"></label><p class="muted">超过有效期的事件仅保留在历史中。</p><label>语气 <input id="companionTone"></label><label>称呼 <input id="companionAddress"></label><label>触摸回应提示词 <textarea id="companionReplyPrompt" maxlength="4000" rows="4" placeholder="留空使用默认回应"></textarea></label><button id="saveCompanionExperience">保存陪伴偏好</button><p id="experienceNote" role="status"></p>';
   const body=document.createElement('section');body.id='body';body.innerHTML='<h2>部位与回应方式</h2><p class="muted">这里仅改名称与回应方式，保留采样、校准和接线。轻回应只融入聊天，不单独主动回复；关闭后仍保存互动历史。</p><div id="bodyExperience" class="parts"></div>';
   const first=document.querySelector('section');first?.setAttribute('id','status');
   first?.after(section,body);
@@ -14,10 +14,26 @@
     document.getElementById('proactiveFeedback').checked=context.preferences.proactive_enabled;
     document.getElementById('companionTone').value=context.feedback.tone;
     document.getElementById('companionAddress').value=context.feedback.preferred_address;
+    document.getElementById('companionBacklog').value=context.response_policy?.backlog_sec??5;
+    document.getElementById('companionMaxAge').value=context.response_policy?.max_age_sec??30;
+    document.getElementById('companionReplyPrompt').value=context.feedback.reply_prompt??'';
     const combos=document.createElement('section');body.after(combos);
     window.DollBodyCombinations.mount(combos,tool,context.channels,context.preferences);
     document.getElementById('saveCompanionExperience').onclick=async()=>{
-      try{await tool('update_companion_preferences',{changes:{chat_integration_enabled:document.getElementById('chatIntegration').checked,proactive_enabled:document.getElementById('proactiveFeedback').checked,feedback:{tone:document.getElementById('companionTone').value,preferred_address:document.getElementById('companionAddress').value}}});note.textContent='已保存；触摸反馈遵循已选人设来源，不修改原聊天设置。主动订阅需要在聊天宿主中开启。'}catch(error){note.textContent=error.message}
+      try{
+        const backlog=document.getElementById('companionBacklog');
+        const maxAge=document.getElementById('companionMaxAge');
+        const valid=input=>input.value!==''&&Number.isInteger(Number(input.value))&&Number(input.value)>=1&&Number(input.value)<=120;
+        if(!valid(backlog)||!valid(maxAge))throw Error('积压上限和回应有效期须为 1–120 秒的整数。');
+        await tool('update_companion_preferences',{changes:{
+          chat_integration_enabled:document.getElementById('chatIntegration').checked,
+          proactive_enabled:document.getElementById('proactiveFeedback').checked,
+          policy:{backlog_sec:Number(backlog.value),max_age_sec:Number(maxAge.value)},
+          feedback:{tone:document.getElementById('companionTone').value,preferred_address:document.getElementById('companionAddress').value,
+            reply_prompt:document.getElementById('companionReplyPrompt').value}
+        }});
+        note.textContent='已保存陪伴偏好。主动订阅需在聊天宿主中开启。';
+      }catch(error){note.textContent=error.message}
     };
     for(const channel of context.channels){
       const card=document.createElement('div');card.append(text('strong','CH'+channel.channel));

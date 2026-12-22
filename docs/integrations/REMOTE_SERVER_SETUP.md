@@ -2,9 +2,7 @@
 
 在自己的 Linux 服务器接收娃娃上传、保存历史，并向手机提供 MCP 连接。使用小型服务包即可。[教程目录](../README.md) · [选择连接方式](../start/MCP_TRANSPORT_DECISION.md)
 
-**SullyOS 用户**请从[适配版发布页](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8-sully.1)下载 Linux 包及同页的 `.sha256`。两个版本的文件同名，请放在单独目录中，按第 2 步使用解压包内的安装器。设备上线后，按 [SullyOS 配置说明](OFFICIAL_CLIENTS.md#sullyos) 生成专用地址。
-
-其他用户使用 **v0.1.8 正式版**。从[同一 Release](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8)下载 Linux 包、对应 .sha256 和按需使用的 Operit 工具包，在解压目录运行安装器；升级保留原部署目录与数据卷。[更新说明](../../CHANGELOG.md)
+从 [v0.1.9 发布页](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9)下载 Linux 包、对应 `.sha256` 和按需使用的 Operit 工具包。在解压目录运行安装器，升级时复用原部署目录与数据卷。SullyOS 用户可在设备上线后按[配置说明](OFFICIAL_CLIENTS.md#sullyos)生成专用地址。[更新说明](../../CHANGELOG.md)
 
 整个流程是：**准备服务器和域名 → 运行安装入口 → 打开管理页面 → 手机连接娃娃 → 将 MCP 地址接入原聊天**。小型包同时包含接收服务和 MCP，原前端与 MCP 可以部署在同一台服务器。
 
@@ -22,13 +20,13 @@ Operit 用户部署后可直接在服务器管理页下载手机工具包与设�
 
 ## 2. 上传并运行发布包
 
-将本机 `delivery/AI_Doll_Server_v0.1.8.tar.gz` 与同目录的 `.sha256` 文件上传到服务器同一目录。在 SSH 终端校验、解压，然后运行**包内**入口：
+将本机 `delivery/AI_Doll_Server_v0.1.9.tar.gz` 与同目录的 `.sha256` 文件上传到服务器同一目录。在 SSH 终端校验、解压，然后运行**包内**入口：
 
 ```bash
-sha256sum -c AI_Doll_Server_v0.1.8.tar.gz.sha256
-mkdir ai-doll-server-0.1.8
-tar -xzf AI_Doll_Server_v0.1.8.tar.gz -C ai-doll-server-0.1.8
-cd ai-doll-server-0.1.8
+sha256sum -c AI_Doll_Server_v0.1.9.tar.gz.sha256
+mkdir ai-doll-server-0.1.9
+tar -xzf AI_Doll_Server_v0.1.9.tar.gz -C ai-doll-server-0.1.9
+cd ai-doll-server-0.1.9
 sudo bash Install_Server.sh
 ```
 
@@ -36,7 +34,7 @@ sudo bash Install_Server.sh
 
 接下来等待环境检查、包内文件检查与安装、启动服务和 HTTPS 验证。无需自行安装 Python、编辑 Docker 配置或申请证书。只有证书和本安装的管理接口都验证通过，才会显示部署成功。
 
-完整解压时保留包内目录结构。v0.1.8 使用 TAR 内的安装器，升级前确认目标版本、原项目名和数据卷。
+完整解压时保留包内目录结构。v0.1.9 使用 TAR 内的安装器，升级前确认目标版本、原项目名和数据卷。
 
 ## 3. 打开管理页面
 
@@ -90,7 +88,7 @@ MCP 和接收服务共用数据库，默认提供 19 个状态、历史与互动
 | 重启服务 | `sudo ai-doll-server restart` |
 | 停止 / 启动 | `sudo ai-doll-server stop` / `sudo ai-doll-server start` |
 | 查看错误日志 | `sudo ai-doll-server logs` |
-| 更新到 v0.1.8 正式版 | 从 v0.1.8 包解压目录运行 `sudo bash Install_Server.sh`，复用原目录和项目；不是运行已安装的更新入口 |
+| 更新到 v0.1.9 正式版 | 从 v0.1.9 包解压目录运行 `sudo bash Install_Server.sh`，复用原目录和项目；不是运行已安装的更新入口 |
 
 默认目录为 `/opt/ai-doll-mcp`。更新会复用域名、管理连接、设备绑定、持久实例标识和历史。已有自定义目录／项目时必须传入原来的 `--install-dir` 与 `--project`，不另建空数据卷。应用及证书使用持久数据卷；新安装的 Docker 启用开机启动，容器随引擎恢复。已有 Docker 需确认其开机启动设置。不要用 `docker compose down -v` 更新，因为它会删除数据卷。
 
@@ -128,4 +126,4 @@ sudo bash Install_Server.sh --install-dir /原安装绝对目录 --project 原�
 
 其他 Linux 发行版需要先准备 Docker Engine 与 Compose，再运行安装入口。
 
-安装使用 [Docker 官方 Ubuntu](https://docs.docker.com/engine/install/ubuntu/) / [Debian](https://docs.docker.com/engine/install/debian/)软件源和 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https)。历史版本的隔离 Linux 安装与设备上传证据见 [旧验收范围](../reports/VALIDATION.md)；本版改动见 [v0.1.8 发布记录](../../CHANGELOG.md)。这些结果不能替代当前公网服务器、DNS、证书或目标手机验收。
+安装使用 [Docker 官方 Ubuntu](https://docs.docker.com/engine/install/ubuntu/) / [Debian](https://docs.docker.com/engine/install/debian/)软件源和 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https)。历史版本的隔离 Linux 安装与设备上传证据见 [旧验收范围](../reports/VALIDATION.md)；本版改动见 [v0.1.9 发布记录](../../CHANGELOG.md)。这些结果不能替代当前公网服务器、DNS、证书或目标手机验收。

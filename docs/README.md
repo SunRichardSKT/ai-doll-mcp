@@ -1,6 +1,6 @@
 # 使用教程
 
-一代 ESP32-C3 · v0.1.8　[AI 操作指南](ai/AI_GUIDE.md) · [机器可读清单](ai/gen1.json) · [新手操作步骤](product/新手说明书.md)
+一代 ESP32-C3 · v0.1.9　[AI 操作指南](ai/AI_GUIDE.md) · [机器可读清单](ai/gen1.json) · [新手操作步骤](product/新手说明书.md)
 
 [第一代核心全连接说明书（PDF，14 页）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf)
 
@@ -8,7 +8,7 @@
 
 配网后按[平台连接指南](integrations/OFFICIAL_CLIENTS.md)接入 ChatGPT、Claude、DeepSeek DSH、Gemini 或 Operit。查看[新版端口设置](daily/SENSOR_CHANNELS.md)了解温度探头的安装与读数。
 
-[项目首页](../README.md) · [下载 v0.1.8 正式版](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [更新说明](../CHANGELOG.md)
+[项目首页](../README.md) · [下载 v0.1.9 正式版](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9) · [更新说明](../CHANGELOG.md)
 
 历史界面参考 [旧版图文说明书（0.1.3）](product/抱抱星_共感娃娃核心_新手说明书.pdf)，产品介绍和美化图片见[产品资料](product/README.md)。
 

@@ -1,6 +1,6 @@
 # 抱抱星｜一代产品资料
 
-一代 v0.1.8 请使用[全连接说明书（14 页 PDF）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf) 或[新手操作步骤](新手说明书.md)。
+一代 v0.1.9 请使用[全连接说明书（14 页 PDF）](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Gen1_Connection_Manual_zh-CN.pdf) 或[新手操作步骤](新手说明书.md)。
 
 - [产品介绍 PDF](抱抱星_共感娃娃核心_产品介绍.pdf)：2页A5，适合向新用户介绍功能。
 - [旧版新手说明书 PDF](抱抱星_共感娃娃核心_新手说明书.pdf)仅供核对 0.1.3 界面。

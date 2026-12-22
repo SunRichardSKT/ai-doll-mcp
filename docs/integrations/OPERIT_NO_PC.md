@@ -1,6 +1,6 @@
 # Operit：服务器或仅安卓手机使用
 
-手机可以直接采集娃娃的触摸，也可以从自己的服务器读取记录。两条路线使用同一个 [AI_Doll_Operit.toolpkg](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Operit.toolpkg)。
+手机可以直接采集娃娃的触摸，也可以从自己的服务器读取记录。两条路线使用同一个 [AI_Doll_Operit.toolpkg](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Operit.toolpkg)。
 
 下载同版工具包和固件。温度探头和湿润片的接线见[制作指南](../../hardware/gen1/expansion/resistive-inputs/README.md)。
 
@@ -76,7 +76,7 @@
 
 端口改名和开关保留原校准。常开陪伴需要 Android 允许 Operit 后台运行；遇到停顿先检查任务状态和省电设置。结果待核对的发送，到原聊天确认后再恢复。
 
-## 临时热点和常开模式（v0.1.8）
+## 临时热点和常开模式（v0.1.9）
 
 未开启“热点常开”时，首次热点最长开放 10 分钟，新配网成功后最多再保留 90 秒，可点“完成并退出热点”提前关闭。开启常开后可手动切回家庭网络。运行中长按 BOOT 约 3 秒再松开可重开热点，保持 RST 不动。
 

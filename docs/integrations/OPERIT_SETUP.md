@@ -6,7 +6,7 @@
 
 主动回复：先选择已有聊天，再开启“触摸主动回复”；需要持续陪伴时选择“常开”。开启后由 Operit 后台任务接收触摸并触发所选聊天，无需每次手动发消息。关闭主动回复仍可保留自动同步记录；手机后台运行受系统电池管理影响。
 
-下载配套 [v0.1.8 AI_Doll_Operit.toolpkg](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.8/AI_Doll_Operit.toolpkg)。安装温度探头和湿润片时，见[扩展指南](../../hardware/gen1/expansion/resistive-inputs/README.md)。
+下载配套 [v0.1.9 AI_Doll_Operit.toolpkg](https://github.com/SunRichardSKT/ai-doll-mcp/releases/download/v0.1.9/AI_Doll_Operit.toolpkg)。安装温度探头和湿润片时，见[扩展指南](../../hardware/gen1/expansion/resistive-inputs/README.md)。
 
 | 你的环境 | 安装路线 |
 | --- | --- |
@@ -138,7 +138,7 @@
 
 旧触摸发送结果尚待核对时，在面板绑定相同聊天和连接，使用“升级：选择旧发送记录（可选）”导入匹配 JSON，再核对原聊天。首次安装跳过这一步。
 
-## 临时热点和常开模式（v0.1.8）
+## 临时热点和常开模式（v0.1.9）
 
 未开启“热点常开”时，首次热点最长开放 10 分钟，新配网成功后最多再保留 90 秒，可点“完成并退出热点”提前关闭。开启常开后可手动切回家庭网络。运行中长按 BOOT 约 3 秒再松开可重开热点，保持 RST 不动。
 

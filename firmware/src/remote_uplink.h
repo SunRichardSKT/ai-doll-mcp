@@ -15,11 +15,14 @@ static String remoteArchiveLease;
 static uint64_t remoteLeaseRenewAt=0;
 static uint32_t remoteGeneration=0,remoteNextAt=0,remoteLastOK=0,remoteAfter=0;
 static uint32_t remoteFailures=0,remoteObservedSeq=0;
+static uint32_t remoteLastFull=0,remoteExchangeMs=0,remoteRequestBytes=0;
+static bool remoteCompactSupported=false,remoteLastCompact=false;
 static int remoteHTTPCode=0;
 static QueueHandle_t remoteJobs=nullptr,remoteResponses=nullptr;
 struct RemoteJob {
  String url,token,ca,body,response,error,boot,epoch,archiveLeaseId;
- uint32_t generation=0;uint64_t cursor=0;int code=0,tlsCode=0,tlsFlags=0;
+ uint32_t generation=0,exchangeMs=0,requestBytes=0;uint64_t cursor=0;
+ int code=0,tlsCode=0,tlsFlags=0;bool compact=false;
 };
 
 static bool remotePrivateHost(const String &host){
@@ -53,6 +56,8 @@ static void remoteConfigView(JsonObject out){
 static void remoteStatus(JsonObject out){
  remoteConfigView(out);out["uploading"]=remotePending;out["last_http_status"]=remoteHTTPCode;
  out["last_success_uptime_ms"]=remoteLastOK;out["consecutive_failures"]=remoteFailures;
+ out["last_exchange_ms"]=remoteExchangeMs;out["last_request_bytes"]=remoteRequestBytes;
+ out["last_exchange_compact"]=remoteLastCompact;
  out["error"]=remoteError;out["connected"]=remoteEnabled&&remoteLastOK>0&&millis()-remoteLastOK<15000;
  out["mode"]=remoteEnabled?"device_push":"local_bridge";
 }
@@ -75,11 +80,13 @@ static bool remoteSave(JsonVariantConst value,String &error){
  archiveServerReserved=enabled;
  if(!enabled&&!remoteArchiveLease.isEmpty()){archiveLease.release(remoteArchiveLease.c_str(),touchNow());remoteArchiveLease="";remoteLeaseRenewAt=0;}
  remoteGeneration++;remoteNextAt=0;remoteLastOK=0;remoteFailures=0;remoteError="";
+ remoteCompactSupported=false;remoteLastFull=0;
  if(changed){remoteAfter=0;remoteResult="";remoteLastCommand="";}
  return true;
 }
 static esp_err_t remoteHTTPEvent(esp_http_client_event_t *event){
- RemoteJob *job=(RemoteJob*)event->user_data;
+ RemoteJob *job=*static_cast<RemoteJob**>(event->user_data);
+ if(!job)return ESP_OK;
  if(event->event_id==HTTP_EVENT_DISCONNECTED&&event->data){
   esp_tls_get_and_clear_last_error((esp_tls_error_handle_t)event->data,&job->tlsCode,&job->tlsFlags);
  }
@@ -90,26 +97,48 @@ static esp_err_t remoteHTTPEvent(esp_http_client_event_t *event){
  return ESP_OK;
 }
 static void remoteWorker(void*){
+ esp_http_client_handle_t client=nullptr;
+ RemoteJob *active=nullptr;
+ // Keep the config data alive for as long as the SDK handle can refer to it.
+ String url,ca;
+ uint32_t generation=0;
  for(;;){
-  RemoteJob *job=nullptr;if(xQueueReceive(remoteJobs,&job,portMAX_DELAY)!=pdTRUE)continue;
-  esp_http_client_config_t cfg={};cfg.url=job->url.c_str();cfg.timeout_ms=4000;
-  cfg.event_handler=remoteHTTPEvent;cfg.user_data=job;cfg.disable_auto_redirect=true;
-  if(job->url.startsWith("https://")){
-   if(!job->ca.isEmpty())cfg.cert_pem=job->ca.c_str();else cfg.crt_bundle_attach=esp_crt_bundle_attach;
+  RemoteJob *job=nullptr;
+  if(xQueueReceive(remoteJobs,&job,pdMS_TO_TICKS(8000))!=pdTRUE){
+   if(client){esp_http_client_cleanup(client);client=nullptr;}
+   continue;
   }
-  esp_http_client_handle_t client=esp_http_client_init(&cfg);
+  if(client&&generation!=job->generation){esp_http_client_cleanup(client);client=nullptr;}
+  active=job;
+  if(!client){
+   url=job->url;ca=job->ca;generation=job->generation;
+   esp_http_client_config_t cfg={};cfg.url=url.c_str();cfg.timeout_ms=4000;
+   cfg.event_handler=remoteHTTPEvent;cfg.user_data=&active;cfg.disable_auto_redirect=true;
+   if(url.startsWith("https://")){
+    if(!ca.isEmpty())cfg.cert_pem=ca.c_str();else cfg.crt_bundle_attach=esp_crt_bundle_attach;
+   }
+   client=esp_http_client_init(&cfg);
+  }
+  job->requestBytes=job->body.length();
   if(client){
    esp_http_client_set_method(client,HTTP_METHOD_POST);
    esp_http_client_set_header(client,"Content-Type","application/json");
    String auth="Bearer "+job->token;esp_http_client_set_header(client,"Authorization",auth.c_str());
    esp_http_client_set_post_field(client,job->body.c_str(),job->body.length());
-   esp_err_t result=esp_http_client_perform(client);job->code=esp_http_client_get_status_code(client);
+   uint32_t started=millis();
+   esp_err_t result=esp_http_client_perform(client);job->exchangeMs=millis()-started;
+   job->code=esp_http_client_get_status_code(client);
    if(result!=ESP_OK&&job->error.isEmpty()){
     job->error=String("http_transport_")+String((int)result)+"_tls_"+String(job->tlsCode)+"_flags_"+String(job->tlsFlags);
    }
-   esp_http_client_cleanup(client);
+   if(result!=ESP_OK||job->code!=200||!job->error.isEmpty()){
+    esp_http_client_cleanup(client);client=nullptr;
+   }else esp_http_client_set_post_field(client,nullptr,0);
   }else job->error="http_init_failed";
+  active=nullptr;
   job->body="";job->token="";job->ca="";
+  // Do not keep a TLS connection that leaves too little heap for the next page.
+  if(client&&ESP.getFreeHeap()<45000){esp_http_client_cleanup(client);client=nullptr;}
   if(xQueueSend(remoteResponses,&job,portMAX_DELAY)!=pdTRUE)delete job;
  }
 }
@@ -139,19 +168,28 @@ static bool remoteCommandAllowed(const String &name){
 }
 static void remoteAccept(RemoteJob *job){
  remoteHTTPCode=job->code;
+ remoteExchangeMs=job->exchangeMs;remoteRequestBytes=job->requestBytes;remoteLastCompact=job->compact;
  JsonDocument response;
  if(!job->error.isEmpty()||job->code!=200||deserializeJson(response,job->response)||!response["accepted"].as<bool>()||
     response["boot_id"].as<String>()!=job->boot||response["storage_cursor"].as<uint64_t>()!=job->cursor||
     response["storage_epoch"].as<String>()!=job->epoch){
   remoteFailures++;remoteError=!job->error.isEmpty()?job->error:String("exchange_rejected_")+String(job->code);
+  remoteCompactSupported=false;
   remoteNextAt=millis()+min<uint32_t>(60000,1000UL<<(min<uint32_t>(remoteFailures,6)-1));return;
  }
  String error;
  if(job->cursor){JsonDocument ack;ack["boot_id"]=job->boot;ack["storage_epoch"]=job->epoch;ack["storage_cursor"]=job->cursor;ack["archive_lease_id"]=job->archiveLeaseId;
   if(!acknowledgeStoredEvents(ack.as<JsonVariantConst>(),error)){remoteError="local_ack_failed";remoteNextAt=millis()+1000;return;}
  }
- JsonDocument clock;clock["boot_id"]=touchBoot;clock["unix_time_ms"]=response["unix_time_ms"];
- syncDeviceClock(clock.as<JsonVariantConst>(),error);
+ const uint64_t serverTime=response["unix_time_ms"]|0ULL;
+ const uint64_t commandTime=serverTime+(job->exchangeMs+1ULL)/2;
+ // Keep TLS time under SNTP control. Network jitter must not step the event
+ // timeline. Use a bounded RTT estimate only for relatively quick exchanges.
+ if(validDeviceTime(serverTime)&&(!eventClock.synced()||job->exchangeMs<=2000)){
+  eventClock.observe(touchNow(),serverTime+min<uint32_t>(1000,job->exchangeMs/2));
+ }
+ remoteCompactSupported=response["compact_exchange"]|false;
+ if(!job->compact)remoteLastFull=millis();
  remoteAfter=response["next_cursor"]|remoteAfter;
  for(JsonVariant ack:response["acknowledged_commands"].as<JsonArray>())if(ack.as<String>()==remoteLastCommand)remoteResult="";
  for(JsonObject command:response["commands"].as<JsonArray>()){
@@ -159,7 +197,7 @@ static void remoteAccept(RemoteJob *job){
   if(id.length()!=32||id==remoteLastCommand)continue;
   JsonDocument result;result["id"]=id;
   if(!remoteCommandAllowed(name)||otaActive||otaCommitted)result["error"]="command_unavailable";
-  else if(!eventClockSynced||command["expires_at_ms"].as<uint64_t>()<=deviceWallTime())result["error"]="command_expired";
+  else if(!validDeviceTime(serverTime)||command["expires_at_ms"].as<uint64_t>()<=commandTime)result["error"]="command_expired";
   else{JsonDocument req;req["jsonrpc"]="2.0";req["id"]=1;req["method"]="tools/call";req["params"]["name"]=name;req["params"]["arguments"].set(command["arguments"]);JsonDocument reply=rpc(req);result["rpc"].set(reply.as<JsonObject>());}
   remoteLastCommand=id;remoteResult=encode(result);
  }
@@ -180,19 +218,26 @@ static void remoteTick(){
  if(!remoteEnabled||remotePending||!remoteJobs||!uplinkNetworkAllowed(WiFi.status()==WL_CONNECTED,networkMode==NetworkMode::NORMAL)||otaActive||otaCommitted)return;
  if(remoteFailures==0&&touchSeq!=remoteObservedSeq)remoteNextAt=0;
  if((int32_t)(millis()-remoteNextAt)<0)return;
- timeval now;gettimeofday(&now,nullptr);
- if(remoteURL.startsWith("https://")&&now.tv_sec<1704067200){remoteError="waiting_for_network_time";remoteNextAt=millis()+2000;return;}
+ uint64_t now=systemWallTime();
+ if(remoteURL.startsWith("https://")&&!now){remoteError="waiting_for_network_time";remoteNextAt=millis()+2000;return;}
+ if(now&&!eventClock.synced())eventClock.observe(touchNow(),now);
  if(ESP.getFreeHeap()<45000){remoteError="waiting_for_free_heap";remoteNextAt=millis()+2000;return;}
  JsonDocument data;data["protocol"]=1;touchRead(data["batch"].to<JsonObject>(),remoteAfter,touchBoot,true,remoteArchiveLease);
+ bool hasEvents=data["batch"]["events"].size()>0||data["batch"]["persistent_events"].size()>0;
+ bool compact=remoteCompactSupported&&hasEvents&&millis()-remoteLastFull<10000&&remoteResult.isEmpty();
  JsonObject snapshot=data["snapshot"].to<JsonObject>();status(snapshot["status"].to<JsonObject>());
- remoteSnapshotTool(snapshot,"channels","get_channel_config");remoteSnapshotTool(snapshot,"capabilities","get_channel_capabilities");
- remoteSnapshotTool(snapshot,"values","read_channel_values");remoteSnapshotTool(snapshot,"operating_mode","get_operating_mode");
- remoteSnapshotTool(snapshot,"calibration","get_pressure_calibration");remoteSnapshotTool(snapshot,"sensors","get_sensor_config");
+ remoteSnapshotTool(snapshot,"values","read_channel_values");
+ remoteSnapshotTool(snapshot,"calibration","get_pressure_calibration");
+ if(compact)data["compact"]=true;
+ else{
+  remoteSnapshotTool(snapshot,"channels","get_channel_config");remoteSnapshotTool(snapshot,"capabilities","get_channel_capabilities");
+  remoteSnapshotTool(snapshot,"operating_mode","get_operating_mode");remoteSnapshotTool(snapshot,"sensors","get_sensor_config");
+ }
  if(!remoteResult.isEmpty()){JsonDocument r;deserializeJson(r,remoteResult);data["command_results"].to<JsonArray>().add(r.as<JsonObject>());}
  RemoteJob *job=new RemoteJob();job->body=encode(data);
  job->url=remoteURL+"/api/device/exchange";job->token=remoteToken;job->ca=remoteCA;job->generation=remoteGeneration;
  job->boot=touchBoot;job->epoch=eventStorageEpoch;job->cursor=data["batch"]["storage_cursor"]|0ULL;
- job->archiveLeaseId=remoteArchiveLease;
+ job->archiveLeaseId=remoteArchiveLease;job->compact=compact;
  if(job->body.length()>65536){remoteError="snapshot_too_large";delete job;remoteNextAt=millis()+5000;return;}
  if(xQueueSend(remoteJobs,&job,0)==pdTRUE){remotePending=true;remoteObservedSeq=touchSeq;}else delete job;
 }

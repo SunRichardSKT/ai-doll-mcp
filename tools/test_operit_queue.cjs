@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const {fixture}=require('./operit_test_host.cjs');
 let finished=false;
 process.on('beforeExit',()=>{if(!finished){console.error('FAIL unresolved queue test');process.exitCode=1;}});
-async function scenario({delay=45,duration=70,wait=0,disable=false,stop=false,ackFailure=false,continuous=false,mixedPorts=false,replyPrompt,updatedReplyPrompt,inputKind='pressure'}={}){
+async function scenario({delay=45,duration=70,wait=0,disable=false,stop=false,ackFailure=false,continuous=false,mixedPorts=false,replyPrompt,updatedReplyPrompt,serverReplyPrompt,inputKind='pressure'}={}){
  let f,session,resolveFirst,started,reads=0,active=0,maxActive=0,emitted=0,firstSendAt;
  const events=[],acks=[],sends=[],captured=[],times=mixedPorts?[0,2,2,2,2,2]:[0,2,2.2,2.4,2.6,2.8];
  const prefs={proactive_enabled:true,chat_integration_enabled:true};
@@ -19,7 +19,7 @@ async function scenario({delay=45,duration=70,wait=0,disable=false,stop=false,ac
     channels:[{channel:0,mode:mixedPorts&&firstSendAt!==undefined&&now-firstSendAt>=delay?'off':'connected',feedback_level:'normal'},
      {channel:1,mode:'connected',feedback_level:'normal'}],events:selected,
     receipt_id:selected.length?'r'+selected.map(e=>e.id).join('_'):null,
-    response_policy:{motion_enabled:true,switch_enabled:true,temperature_enabled:true},expires_at:selected.length?selected[0].at+30:null,persona:'',feedback:{}};
+    response_policy:{motion_enabled:true,switch_enabled:true,temperature_enabled:true},expires_at:selected.length?selected[0].at+30:null,persona:'',feedback:{reply_prompt:serverReplyPrompt}};
   }
   if(name==='get_interaction_device_events'){
    reads++;if(reads>1)f.advance(100);
@@ -69,10 +69,14 @@ async function scenario({delay=45,duration=70,wait=0,disable=false,stop=false,ac
  assert.equal(q.captured.length,6);assert.equal(new Set(q.captured).size,6);assert.equal(q.journal.pending,null);
  assert.ok(q.sends[1].at-q.sends[0].at>=45);assert.ok(second.events.every(e=>e.duration_ms===50));
  assert.ok(q.sends[0].text.includes('不要输出检测报告、ADC、编号或倒计时'),'existing installations retain the default reply style');
- const custom=await scenario({replyPrompt:'用轻快的语气回应，可以提及本批触摸次数。',updatedReplyPrompt:'后续触摸用一句话回应，不必报数。'});
+ const serverStyle=await scenario({serverReplyPrompt:'先用服务器保存的提示回应。'});
+ assert.ifError(serverStyle.error);
+ assert.ok(serverStyle.sends[0].text.includes('先用服务器保存的提示回应。'));
+ const custom=await scenario({replyPrompt:'用轻快的语气回应，可以提及本批触摸次数。',updatedReplyPrompt:'后续触摸用一句话回应，不必报数。',serverReplyPrompt:'服务器提示'});
  assert.ifError(custom.error);assert.equal(custom.sends.length,2);
  assert.ok(custom.sends[0].text.includes('用轻快的语气回应，可以提及本批触摸次数。'));
  assert.ok(!custom.sends[0].text.includes('不逐条报数'),'custom reply style replaces the default style');
+ assert.ok(!custom.sends[0].text.split('\n').slice(0,-1).join('\n').includes('服务器提示'),'the phone setting takes priority over the server style');
  assert.ok(custom.sends[1].text.includes('后续触摸用一句话回应，不必报数。'),'an active worker reads the latest style for its next send');
  assert.deepEqual(JSON.parse(custom.sends[1].text.split('\n').pop()).events,second.events,'customization preserves original event data and queue contents');
  assert.equal(custom.journal.pending,null);assert.deepEqual(custom.acks,q.acks);

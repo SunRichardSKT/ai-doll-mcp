@@ -1,5 +1,13 @@
 # 版本记录
 
+## v0.1.9 · 远程上报与触摸回应
+
+- 一代固件复用 HTTPS 连接。配套服务端支持精简事件上传和设备端积压、HTTP 往返、请求大小诊断。事件时间平滑校准，继续用主板运行时间计算按压时长。
+- 「日常陪伴」可设置设备积压上限、回应有效期和触摸回应提示词。Operit 本机提示词留空时沿用接收端设置。
+- 固件、Windows、Linux 和 Operit 配套发布，延续 SullyOS 连接支持。已完成构建和本地协议验证，实体设备与跨境链路待实测。
+
+[下载 v0.1.9](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9) · [远程部署与复测](docs/developers/DIRECT_SERVER.md#远程延迟与触摸回应设置)
+
 ## v0.1.8-sully.1 · SullyOS（糯米机）连接适配
 
 - Windows 管理中心和 Linux 服务器新增 SullyOS 入口，支持指定网页来源、生成专用 MCP 地址及停用连接。

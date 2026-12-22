@@ -56,11 +56,11 @@ async function existingChat(chatId) {
   if (result.chat?.id !== chatId) throw Error('Existing chat ID was not confirmed; select the real saved ID');
 }
 
-function eligible(event, session, now) {
+function eligible(event, session, now, maxAge=30) {
   return event.session_id === session.id && inputEvents.phase(event) &&
     event.direction === 'input' && event.quality === 'ok' && ['sensor','simulation'].includes(event.source) &&
     event.delivery_quality !== 'offline_replay' && Number.isInteger(event.id) && event.id > 0 &&
-    Number.isFinite(event.at) && event.at >= session.started && event.at <= now+2 && now-event.at <= 30;
+    Number.isFinite(event.at) && event.at >= session.started && event.at <= now+2 && now-event.at <= maxAge;
 }
 
 const DEFAULT_REPLY_PROMPT='自然简短回应。不要输出检测报告、ADC、编号或倒计时。'
@@ -167,14 +167,15 @@ async function listen_interaction(p) {
       if (batch.collector_error) throw Error('Collector offline; no live reply may be generated');
       if (!Array.isArray(batch.events) || !Number.isInteger(batch.next_cursor) || batch.next_cursor < cursor)
         throw Error('Invalid event page');
-      const starts=batch.events.filter(e=>eligible(e,session,serverNow()));
+      const maxAge=batch.response_policy?.max_age_sec??initial.response_policy?.max_age_sec??30;
+      const starts=batch.events.filter(e=>eligible(e,session,serverNow(),maxAge));
       let accepted=[];
       if(starts.length){
         stage='fresh_context';
         const context=await tool('get_chat_context',{chat_id:p.chat_id,session_id:session.id,after:cursor,through:batch.next_cursor,limit:200});
         if(!allowed(context)){report.state='disabled';break sessionLoop;}
         if(context.receipt_id&&context.events?.length){
-          if(context.events.some(e=>!eligible(e,session,serverNow())||e.id>batch.next_cursor))throw Error('Invalid leased context page');
+          if(context.events.some(e=>!eligible(e,session,serverNow(),context.response_policy?.max_age_sec??maxAge)||e.id>batch.next_cursor))throw Error('Invalid leased context page');
           if(!state.queue.some(q=>q.receipt_id===context.receipt_id)){
             state.queue.push({...context,captured_at:serverNow(),queue_deadline:Math.min(session.deadline,serverNow()+120)});
             for(const e of context.events)if(e.sensor_type==='pressure')state.pressed[(e.boot||'')+':'+e.touch_id]=e.channel;
@@ -221,7 +222,8 @@ async function listen_interaction(p) {
                match.channels.every(c=>!policy.channels||policy.channels.some(p=>p.channel===c&&p.mode!=='off'&&(!p.feedback_level||p.feedback_level==='normal')))&&
                !merged.combinations.some(x=>x.name===match.name&&JSON.stringify(x.event_ids)===JSON.stringify(match.event_ids)))merged.combinations.push(match);
           }
-          const replyPrompt=p.get_reply_prompt?await p.get_reply_prompt():p.reply_prompt;
+          const localPrompt=p.get_reply_prompt?await p.get_reply_prompt():p.reply_prompt;
+          const replyPrompt=localPrompt?.trim()||policy.feedback?.reply_prompt;
           state.pending={phase:'sending',receipt_ids:ready.map(q=>q.receipt_id),event_ids:merged.events.map(e=>e.event_id)};
           stage='delivery_state';await save(p,state);
           await ensureActive();

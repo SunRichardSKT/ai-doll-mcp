@@ -1,33 +1,30 @@
 {
   "packages": [
     {
-      "file": "AI_Doll_Code_v0.1.8.zip",
-      "files": 2928,
-      "bytes": 42610388,
-      "sha256": "89a2274c9288aa274d6d77833c2515025dd684e31339b458b3081b7fa6f118fe"
+      "file": "AI_Doll_Code_v0.1.9.zip",
+      "files": 2932,
+      "bytes": 42631564,
+      "sha256": "b01a9e73862e1c4299bf226957eaf6f516f55664b280ce15bb1106df3aaf2c45"
     },
     {
-      "file": "AI_Doll_Firmware_v0.1.8.zip",
+      "file": "AI_Doll_Firmware_v0.1.9.zip",
       "files": 11,
-      "bytes": 810319,
-      "sha256": "343e6e19d85e94873761e0b0b6c653e7e8aff272d9599bd714a43abaa1cdad58"
+      "bytes": 811228,
+      "sha256": "007e313963bc2953b183671c9cb60fe3638aef6e99cf5347d30e68655bfabdb9"
     },
     {
-      "file": "AI_Doll_Server_v0.1.8.tar.gz",
-      "files": 54,
-      "bytes": 373888,
-      "sha256": "845963dcf876dd9792e5cc4dc0836660b80fcc17ada1535bf603caec36865162",
-      "checksum_file": "AI_Doll_Server_v0.1.8.tar.gz.sha256"
+      "file": "AI_Doll_Server_v0.1.9.tar.gz",
+      "files": 57,
+      "bytes": 389292,
+      "sha256": "bddce0101e0c3f9a752d60fa672a621de93548b4710370d2a280d4b220c6d19e",
+      "checksum_file": "AI_Doll_Server_v0.1.9.tar.gz.sha256"
     },
     {
       "file": "AI_Doll_Operit.toolpkg",
-      "bytes": 232134,
-      "sha256": "fd1240ce9242bd9c9e0881a644770aab8f02c071d378d2ef83c3df944d894ccb"
-    },
-    {
-      "file": "AI_Doll_Gen1_Connection_Manual_zh-CN.pdf",
-      "bytes": 1215078,
-      "sha256": "f1dda7f8dd3b5c934ac858151ef0b2ba74f9b3ec3b4aec4ba47ecc5c0ea6a191"
+      "version": "0.1.9",
+      "files": 30,
+      "sha256": "b1e08ca25d884c84c91ea2f05e21ad728224fdc439f4e04f79d6162687549e4b",
+      "bytes": 232229
     }
   ]
 }

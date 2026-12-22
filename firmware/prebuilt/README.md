@@ -1,10 +1,10 @@
-# 第一代 ESP32-C3 预编译固件 0.1.8
+# 第一代 ESP32-C3 预编译固件 0.1.9
 
 固件 0.1.7 增加湿润片低读数滤波和干湿标定，连接在 J1～J8 的任一湿润端口均可设置。使用步骤见[传感器端口](../../docs/daily/SENSOR_CHANNELS.md)。
 
 本项目固件及源码使用 AGPL-3.0-only，第三方组件保留原许可，范围见 [项目许可](../../LICENSING.md)。
 
-[固件 v0.1.8](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.8) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.8) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
+[固件 v0.1.9](https://github.com/SunRichardSKT/ai-doll-mcp/releases/tag/v0.1.9) · [对应源码](https://github.com/SunRichardSKT/ai-doll-mcp/tree/v0.1.9) · [构建指南](../../docs/developers/DEVELOPER_GUIDE.md) · [烧录教程](../../docs/start/QUICK_FLASH.md)
 
 ## 完整四文件
 

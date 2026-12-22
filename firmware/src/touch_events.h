@@ -59,7 +59,7 @@ static void encodeTouchRecord(JsonObject e,const TouchRecord &r,const String &bo
 #include "event_storage.h"
 static TouchRecord &newRecord(int ch,const String &phase){
  uint32_t seq=++touchSeq;TouchRecord &r=touchQueue[(seq-1)%TOUCH_CAP];r=TouchRecord();
- r.seq=seq;r.at=touchNow();r.wall=deviceWallTime();r.channel=ch;r.body=channels[ch].name;r.kind=channels[ch].kind;
+ r.seq=seq;r.at=touchNow();r.wall=eventClock.at(r.at);r.channel=ch;r.body=channels[ch].name;r.kind=channels[ch].kind;
  r.phase=phase;r.driver=driverName(channels[ch].driver);r.quality="ok";return r;
 }
 static void touchEmit(int ch,bool ended){

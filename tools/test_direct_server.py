@@ -1,5 +1,6 @@
 """Direct device upload: durable history, real HTTP and existing-chat dispatch."""
 import copy
+import http.client
 import json
 import math
 from pathlib import Path
@@ -96,6 +97,67 @@ class DirectTests(unittest.TestCase):
         self.receive(packet(1));self.device.c.last_sync=time.time()-20
         self.assertEqual(len(self.device.c.call('query_device_history',{})['events']),1)
         with self.assertRaises(ConnectionError):self.device.queue('simulate_channel_input',{'channel':0,'value':1000})
+
+    def test_compact_exchange_preserves_configuration_and_archive(self):
+        first = self.receive()
+        self.assertTrue(first['compact_exchange'])
+        saved_config = self.device.c.setting('cached_get_channel_config')
+        small = packet(1)
+        small['compact'] = True
+        small['snapshot'] = {'status': small['snapshot']['status'], 'values': {'test_value': 12}}
+        small['snapshot']['status']['uptime_ms'] = 10000
+        self.assertEqual(self.receive(small)['storage_cursor'], 1)
+        self.assertEqual(len(self.device.c.device_history()['events']), 1)
+        self.assertEqual(self.device.snapshot()['status']['uptime_ms'], 10000)
+        self.assertEqual(self.device.snapshot()['values'], {'test_value': 12})
+        self.assertEqual(self.device.c.setting('cached_get_channel_config'), saved_config)
+        small['batch']['boot_id'] = small['snapshot']['status']['boot_id'] = 'ef'*16
+        with self.assertRaisesRegex(ValueError, 'Full device snapshot'):
+            self.receive(small)
+        self.assertEqual(len(self.device.c.device_history()['events']), 1)
+
+    def test_successful_device_posts_reuse_http_connection(self):
+        server = DirectHTTPServer(('127.0.0.1', 0), handler_for(self.app))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=3)
+        try:
+            for seq in (0, 1):
+                conn.request('POST', '/api/device/exchange', json.dumps(packet(seq)),
+                             {'Authorization': 'Bearer '+self.key, 'Content-Type': 'application/json'})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())['storage_cursor'], seq)
+                self.assertIsNotNone(conn.sock)
+                if seq == 0: socket = conn.sock
+                else: self.assertIs(conn.sock, socket)
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(3)
+
+    def test_backlog_applies_to_new_pages_and_prompt_reaches_chat(self):
+        c = self.device.c
+        self.receive(packet(1, old=True))
+        self.assertEqual(c.device_history()['events'][0]['delivery_quality'], 'offline_replay')
+        c.experience.update_preferences({'policy': {'backlog_sec': 20, 'max_age_sec': 45},
+                                         'feedback': {'reply_prompt': '轻声回应。'}})
+        current = packet(2, old=True)
+        self.receive(current)
+        events = c.device_history()['events']
+        self.assertEqual([e['delivery_quality'] for e in events], ['offline_replay', 'live'])
+        self.assertEqual(events[-1]['queue_age_ms'], 10000)
+        older_boot = packet(3)
+        older_boot['batch']['persistent_events'][0]['boot_id'] = 'ef'*16
+        self.receive(older_boot)
+        self.assertEqual(c.device_history()['events'][-1]['delivery_quality'], 'offline_replay')
+        context = c.call('get_chat_context', {'chat_id': 'test-chat'})
+        self.assertEqual(context['feedback']['reply_prompt'], '轻声回应。')
+        self.assertEqual(context['response_policy']['max_age_sec'], 45)
+        self.assertEqual(context['response_policy']['backlog_sec'], 20)
+        with self.assertRaises(ValueError):
+            c.experience.update_preferences({'policy': {'backlog_sec': 121}})
 
     def test_old_events_archive_without_wakeup(self):
         self.receive();session=self.device.c.start('chat')

@@ -1,6 +1,6 @@
 # 第一代 ESP32-C3 固件
 
-一代正式版 v0.1.8 支持配网时选择热点常开或提前退出临时热点。[配网与恢复](../docs/daily/WIFI_CONNECTION.md) · [AI 操作指南](../docs/ai/AI_GUIDE.md)
+一代正式版 v0.1.9 支持配网时选择热点常开或提前退出临时热点。[配网与恢复](../docs/daily/WIFI_CONNECTION.md) · [AI 操作指南](../docs/ai/AI_GUIDE.md)
 
 这里的 `supermini-lab` 构建目标、`src/` 源码和 `prebuilt/` 镜像均属于第一代 C3 核心，适用于已制带线板与最终锁扣插座板。固件 0.1.7 增加湿润片低读数滤波和干湿标定。设备设置页从 0.1.6 起会自动检查正式发布的新版本。
 
